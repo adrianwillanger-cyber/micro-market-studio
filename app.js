@@ -45,7 +45,7 @@ function toDate(s) {
 // ---------- column mapping ----------
 const COLS = {
   status: ['status', 'listing status', 'st'],
-  community: ['community', 'neighborhood', 'subdivision', 'area name', 'community name'],
+  community: ['community', 'subdivision', 'area name', 'community name'],
   zip: ['zip code', 'zip', 'postal code', 'zipcode'],
   list: ['list price', 'current price', 'listing price', 'price', 'lp'],
   orig: ['original list price', 'original price', 'olp'],
