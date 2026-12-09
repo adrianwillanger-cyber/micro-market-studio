@@ -208,7 +208,7 @@ function excluded(r) {
   return !!(r.flag && r.flag.kind === 'price');
 }
 // ---------- data checks ----------
-// Neighborhood names the MLS uses and the ZIPs they usually sit in (north and northeast Seattle).
+// Community names the MLS uses and the ZIPs they usually sit in (north and northeast Seattle).
 // Only used to flag a listing for review, never to move or drop it automatically.
 const NB_ZIPS = {
   'ravenna': ['98115', '98105'], 'roosevelt': ['98115', '98105'], 'bryant': ['98115', '98105'], 'view ridge': ['98115'], 'sand point': ['98115'],
@@ -229,16 +229,16 @@ function flagData(recs) {
     r.chk = null;
     if (stray.has(r.zip0) && recs.length > 20) r.chk = { kind: 'zip', why: r.zip0 === 'n/a' ? 'No ZIP code on this listing.' : `ZIP ${r.zip0} is only on ${recs.filter((x) => x.zip0 === r.zip0).length} row${recs.filter((x) => x.zip0 === r.zip0).length === 1 ? '' : 's'} in this file. Set aside unless you include it.` };
     else if (!(r.sq0 > 0)) r.chk = { kind: 'nosize', why: 'No square footage, so it is left out of price per square foot.' };
-    else if (r.nb0 === 'Unassigned') r.chk = { kind: 'nonb', why: 'No neighborhood listed (blank or just the city name). Counted in ZIP totals but not in any neighborhood.' };
-    else { const hz = homeZips(r.nb0); if (hz && !hz.includes(r.zip0)) r.chk = { kind: 'nbzip', why: `${r.nb0} is usually in ${hz.join(' or ')}, not ${r.zip0}. Check the neighborhood or the ZIP.` }; }
+    else if (r.nb0 === 'Unassigned') r.chk = { kind: 'nonb', why: 'No community listed (blank or just the city name). Counted in ZIP totals but not in any community.' };
+    else { const hz = homeZips(r.nb0); if (hz && !hz.includes(r.zip0)) r.chk = { kind: 'nbzip', why: `${r.nb0} is usually in ${hz.join(' or ')}, not ${r.zip0}. Check the community or the ZIP.` }; }
   });
 }
-const CHK_LABEL = { zip: 'Listings from other ZIPs', nosize: 'No square footage', nonb: 'No neighborhood listed', nbzip: 'Neighborhood usually in another ZIP' };
+const CHK_LABEL = { zip: 'Listings from other ZIPs', nosize: 'No square footage', nonb: 'No community listed', nbzip: 'Community usually in another ZIP' };
 const CHK_NOTE = {
   zip: 'These rows are set aside by default. Include one in this ZIP if its ZIP code is a typo.',
   nosize: 'Kept in counts and prices, left out of price per square foot. Enter the size if you have it.',
-  nonb: 'Kept in ZIP totals. Assign a neighborhood to include it in the neighborhood breakout.',
-  nbzip: 'Kept as is unless you change it. The MLS neighborhood name and the ZIP disagree, which usually means one of them is off.'
+  nonb: 'Kept in ZIP totals. Assign a community to include it in the community breakout.',
+  nbzip: 'Kept as is unless you change it. The MLS community name and the ZIP disagree, which usually means one of them is off.'
 };
 function dataSummary(zip) {
   const mine = S.all.filter((r) => r.chk && (r.chk.kind === 'zip' ? r.zip0 !== zip : r.zip0 === zip));
@@ -284,7 +284,7 @@ function saveFixes() {
   $$('#fix-body tr[data-ckey]').forEach((tr) => {
     const a = tr.querySelector('select.chk-act').value, inp = tr.querySelector('.chk-val'), raw = inp ? String(inp.value).trim() : '';
     if (a === 'size') { const v = Math.round(Number(raw.replace(/[,\s]/g, ''))); if (!(v > 0)) err = 'Enter the square footage for each row set to Enter size.'; next[tr.dataset.ckey] = { action: 'size', value: v }; }
-    else if (a === 'nb') { if (!raw) err = 'Pick a neighborhood for each row set to Assign neighborhood.'; next[tr.dataset.ckey] = { action: 'nb', value: raw }; }
+    else if (a === 'nb') { if (!raw) err = 'Pick a community for each row set to Assign community.'; next[tr.dataset.ckey] = { action: 'nb', value: raw }; }
     else if (a === 'move') next[tr.dataset.ckey] = { action: 'move', value: S.zip };
     else if (a === 'drop') next[tr.dataset.ckey] = { action: 'drop' };
     else if (a === 'keep') next[tr.dataset.ckey] = { action: 'keep' };
@@ -306,8 +306,8 @@ function dataSections() {
     let opts = '', input = '';
     if (kind === 'zip') { opts = opt('drop', 'Set aside') + opt('move', 'Include in ' + S.zip); }
     else if (kind === 'nosize') { opts = opt('keep', 'Keep') + opt('size', 'Enter size') + opt('drop', 'Leave out'); input = `<input class="chk-val" inputmode="numeric" placeholder="Square feet" value="${f.action === 'size' ? f.value : ''}" ${act === 'size' ? '' : 'hidden'} data-testid="input-chk-${esc(r.mls)}"/>`; }
-    else { opts = opt('keep', kind === 'nonb' ? 'Keep unassigned' : 'Keep') + opt('nb', 'Assign neighborhood') + opt('drop', 'Leave out'); input = `<select class="chk-val" ${act === 'nb' ? '' : 'hidden'} data-testid="input-chk-${esc(r.mls)}"><option value="">Choose…</option>${nbs.filter((n) => n !== r.nb0).map((n) => `<option ${f.value === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`; }
-    return `<tr data-ckey="${esc(k)}"><td>${r.i + 2}</td><td>${esc(r.addr)}<div class="muted">${esc(r.nb0 === 'Unassigned' ? 'No neighborhood' : r.nb0)} · ${esc(r.zip0)} · #${esc(r.mls)}</div></td><td>${esc(r.status)}</td><td>${price(r)}</td><td class="fix-why">${esc(r.chk.why)}</td>
+    else { opts = opt('keep', kind === 'nonb' ? 'Keep unassigned' : 'Keep') + opt('nb', 'Assign community') + opt('drop', 'Leave out'); input = `<select class="chk-val" ${act === 'nb' ? '' : 'hidden'} data-testid="input-chk-${esc(r.mls)}"><option value="">Choose…</option>${nbs.filter((n) => n !== r.nb0).map((n) => `<option ${f.value === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`; }
+    return `<tr data-ckey="${esc(k)}"><td>${r.i + 2}</td><td>${esc(r.addr)}<div class="muted">${esc(r.nb0 === 'Unassigned' ? 'No community' : r.nb0)} · ${esc(r.zip0)} · #${esc(r.mls)}</div></td><td>${esc(r.status)}</td><td>${price(r)}</td><td class="fix-why">${esc(r.chk.why)}</td>
       <td><select class="chk-act" data-testid="select-chk-${esc(r.mls)}">${opts}</select>${input}</td></tr>`;
   };
   const tbl = (rs) => `<div class="table-wrap"><table class="data fix-table"><thead><tr><th>Row</th><th>Address</th><th>Status</th><th>Price</th><th>Why flagged</th><th>Action</th></tr></thead><tbody>${rs.map(row).join('')}</tbody></table></div>`;
@@ -423,7 +423,7 @@ function detect(rs) {
           : { seller: 'Do not count on a bidding war to fix the price.', buyer: 'Start your offer from the list price, not above it.', investor: 'Negotiate terms as well as price.' } });
     }
   }
-  // per-neighborhood metrics (60 days)
+  // per-community metrics (60 days)
   const nbs = [...new Set(rs.map((r) => r.nb))];
   const zDom60 = median(s60.map((r) => r.dom)), zRatio60 = median(s60.map((r) => r.ratio));
   for (const nb of nbs) {
@@ -489,7 +489,7 @@ function detect(rs) {
             : `${nb} median $/sq ft: ${E(ea)} against ${E(eb)} prior (${n} vs ${b60.length} sales).`) + (n < 12 ? ` That is based on only ${n} sales, so treat it as an early signal, not a trend.` : ''),
           interp: up ? { seller: `${nb} values may be firming, but confirm it against condition and lot size.`, buyer: `${nb} may be getting more expensive. Compare like for like.`, investor: `${nb} could be repricing upward. Verify before you pay for it.` }
             : { seller: `${nb} pricing may be softening. Lean on the newest comps.`, buyer: `${nb} could offer more home per dollar right now.`, investor: `${nb} may be a value window.` },
-          strategy: { seller: 'Use the three most similar recent sales, not the neighborhood average.', buyer: 'Ask for the per square foot comps on any home you are serious about.', investor: 'Track the next 30 days before treating this as a trend.' } });
+          strategy: { seller: 'Use the three most similar recent sales, not the community average.', buyer: 'Ask for the per square foot comps on any home you are serious about.', investor: 'Track the next 30 days before treating this as a trend.' } });
       }
     }
     // 8. absorption
@@ -649,7 +649,7 @@ function renderValidation(rs) {
   if (S.ignored) warns.push(`${S.ignored} rows with other statuses ignored.`);
   const ty = typoSummary(S.zip);
   const dd = dataSummary(S.zip), ddOpen = dd.all.length - dd.reviewed;
-  const ddTxt = Object.entries(dd.by).map(([k, v]) => `${v.length} ${({ zip: 'from other ZIPs', nosize: 'with no square footage', nonb: 'with no neighborhood', nbzip: 'with a neighborhood from another ZIP' })[k]}`).join(', ');
+  const ddTxt = Object.entries(dd.by).map(([k, v]) => `${v.length} ${({ zip: 'from other ZIPs', nosize: 'with no square footage', nonb: 'with no community', nbzip: 'with a community from another ZIP' })[k]}`).join(', ');
   const tyHtml = !ty.fl.length && !dd.all.length ? '' : !ty.fl.length ? `<span class="item" data-testid="status-typo"><span class="pill ${ddOpen ? 'warn' : 'ok'}">${ddOpen ? 'Data check' : 'Reviewed'}</span>${ddOpen ? `${ddOpen} listing${ddOpen === 1 ? '' : 's'} to review: ${ddTxt}.` : `Data check: ${dd.reviewed} reviewed.`} <button class="btn ghost sm" id="review-typos" data-testid="button-review-typos">Review</button></span>` : `<span class="item" data-testid="status-typo"><span class="pill ${ty.open ? 'bad' : ddOpen ? 'warn' : 'ok'}">${ty.open ? 'Typo check' : ddOpen ? 'Data check' : 'Reviewed'}</span>${ty.open ? `${ty.open} sold price${ty.open === 1 ? '' : 's'} look like typos, left out until reviewed.` : `Typo check: ${ty.fixed} fixed, ${ty.dropped} left out.`}${ty.size.length ? ` <span class="muted">${ty.size.length} unusual $/sq ft.</span>` : ''}${dd.all.length ? ` <span class="muted">${ddOpen ? `${ddOpen} data check${ddOpen === 1 ? '' : 's'} to review: ${ddTxt}.` : `${dd.reviewed} data checks reviewed.`}</span>` : ''} <button class="btn ghost sm" id="review-typos" data-testid="button-review-typos">Review</button></span>`;
   $('#validation').innerHTML = `
     <span class="item"><span class="pill ok" data-testid="status-parsed">Parsed</span>${esc(S.fileName)}: ${S.all.length} rows</span>
@@ -711,7 +711,7 @@ function card(s, rank, held) {
 }
 function renderSignals() {
   const list = S.nb ? S.signals.filter((s) => s.scopeName === S.nb || s.scope === 'ZIP') : S.signals;
-  $('#nb-filter').innerHTML = S.nb ? `<span class="chip" data-testid="chip-nb-filter">Neighborhood: ${esc(S.nb)} plus ZIP-wide <button aria-label="Clear filter" id="clear-nb" data-testid="button-clear-nb">\u00D7</button></span>` : `<span class="muted">${S.signals.length} signals ranked for ${S.lens}s</span>`;
+  $('#nb-filter').innerHTML = S.nb ? `<span class="chip" data-testid="chip-nb-filter">Community: ${esc(S.nb)} plus ZIP-wide <button aria-label="Clear filter" id="clear-nb" data-testid="button-clear-nb">\u00D7</button></span>` : `<span class="muted">${S.signals.length} signals ranked for ${S.lens}s</span>`;
   if ($('#clear-nb')) $('#clear-nb').onclick = () => { S.nb = null; renderSignals(); };
   const shown = S.showAll || S.nb ? list : list.slice(0, 8);
   $('#signal-grid').innerHTML = (list.length ? shown.map((s, i) => card(s, i + 1)).join('') : '<div class="empty">No signals cleared the thresholds. Try a wider date range or more property types.</div>')
@@ -738,11 +738,11 @@ function renderDiff(rs) {
     const mA = median(a.map((r) => r.ppsf)), mB = median(b.map((r) => r.ppsf)), dA = median(a.map((r) => r.dom)), dB = median(b.map((r) => r.dom)), rA = median(a.map((r) => r.ratio)), rB = median(b.map((r) => r.ratio));
     return { name, html: `<td>${esc(name)}</td><td>${act}</td><td>${pen}</td><td>${newA}${dl(newA, newB, (x) => x)}</td><td>${a.length}${dl(a.length, b.length, (x) => x)}</td><td>${Number.isFinite(mA) ? '$' + Math.round(mA) : 'n/a'}${dl(mA, mB, (x) => '$' + Math.round(x))}</td><td>${num(dA)}${dl(dA, dB, (x) => x.toFixed(0) + 'd', true)}</td><td>${pct(rA, 1)}${dl(rA, rB, (x) => (x * 100).toFixed(1) + ' pts')}</td><td>${act ? (pen / act).toFixed(1) : 'n/a'}</td><td>${s60.length < 6 ? '<span class="tag conf-hold">Thin</span>' : s60.length < 12 ? '<span class="tag conf-directional">Directional</span>' : '<span class="tag conf-solid">Solid</span>'}</td>` };
   };
-  const head = '<thead><tr><th>Neighborhood</th><th>Active</th><th>Pending</th><th>New, 30d</th><th>Sold, 30d</th><th>Median $/sq ft</th><th>Median DOM</th><th>Sold-to-list</th><th>Pend/Active</th><th>Sample</th></tr></thead>';
+  const head = '<thead><tr><th>Community</th><th>Active</th><th>Pending</th><th>New, 30d</th><th>Sold, 30d</th><th>Median $/sq ft</th><th>Median DOM</th><th>Sold-to-list</th><th>Pend/Active</th><th>Sample</th></tr></thead>';
   const body = nbs.map((nb) => { const r = row(nb, (x) => x.nb === nb); return `<tr class="clickable" data-nb="${esc(nb)}" data-testid="row-nb-${esc(nb.replace(/\s+/g, '-').toLowerCase())}">${r.html}</tr>`; }).join('');
   const tot = row(S.zip + ' total', () => true);
   $('#diff-table').innerHTML = head + `<tbody>${body}</tbody><tfoot><tr>${tot.html}</tr></tfoot>`;
-  $('#diff-note').textContent = `Last 30 days vs the 30 days before (through ${fmtDate(S.asOf)}). Arrows show change. Click a neighborhood to filter the signal board.`;
+  $('#diff-note').textContent = `Last 30 days vs the 30 days before (through ${fmtDate(S.asOf)}). Arrows show change. Click a community to filter the signal board.`;
   $$('#diff-table tr[data-nb]').forEach((tr) => tr.onclick = () => { S.nb = tr.dataset.nb; setTab('signals'); renderSignals(); });
 }
 
@@ -1087,7 +1087,7 @@ function renderQueue() {
 function toast(m) { const t = $('#toast'); t.textContent = m; clearTimeout(toast._t); toast._t = setTimeout(() => { t.textContent = ''; }, 3500); }
 
 function renderFoot(rs) {
-  $('#foot').innerHTML = `Prototype. Signals are rule-based: last 30 days vs prior 60 for ZIP trends, 60 day windows for neighborhoods, current inventory for cuts and absorption. Sample labels: Solid 12 or more data points, Directional 6 to 11, Held back under 6. ${S.isSample ? 'The 98125 sample file is fictional: addresses and prices are generated, not real listings.' : ''}`;
+  $('#foot').innerHTML = `Prototype. Signals are rule-based: last 30 days vs prior 60 for ZIP trends, 60 day windows for communities, current inventory for cuts and absorption. Sample labels: Solid 12 or more data points, Directional 6 to 11, Held back under 6. ${S.isSample ? 'The 98125 sample file is fictional: addresses and prices are generated, not real listings.' : ''}`;
 }
 
 function setTab(t) {
@@ -1195,24 +1195,24 @@ function areaCopy(M) {
   const nw = (n) => NW[n] || String(n);
   const minW = nw(AR.minRank);
   const ratioTxt = !z.active ? 'with no active listings to compare' : !z.pending ? 'with nothing pending' : z.pending >= z.active ? `or ${(z.pending / z.active).toFixed(1)} pending for every active home` : `or about one pending for every ${Math.round(z.active / z.pending)} active homes`;
-  const headline = t && M.full.length >= 2 ? `${Z} Neighborhood Market Update: ${t.name} Leads at ${d$(t.soldPpsf)} a Square Foot` : `${Z} Neighborhood Market Update`;
-  const subhead = `${z.sold} sales, ${num(z.soldDom)} median days on market and ${z.active} active listings across ${M.nbs.length} neighborhoods ${WP}`;
+  const headline = t && M.full.length >= 2 ? `${Z} Community Market Update: ${t.name} Leads at ${d$(t.soldPpsf)} a Square Foot` : `${Z} Community Market Update`;
+  const subhead = `${z.sold} sales, ${num(z.soldDom)} median days on market and ${z.active} active listings across ${M.nbs.length} communities ${WP}`;
   const p1 = ranked && t !== l
-    ? `${Z} closed ${z.sold} home sales ${WP} at a median ${d$(z.soldPpsf)} per square foot, with homes selling in a median ${num(z.soldDom)} days on market. Among neighborhoods with at least ${minW} sales, ${t.name} led on price at ${d$(t.soldPpsf)} per square foot, while ${l.name} came in at ${d$(l.soldPpsf)}. That gap is the first thing a seller should price against.`
-    : `${Z} closed ${z.sold} home sales ${WP} at a median ${d$(z.soldPpsf)} per square foot, with homes selling in a median ${num(z.soldDom)} days on market. Too few neighborhoods have ${minW} or more sales to rank them on price yet, so treat the ZIP figure as the anchor and each neighborhood figure as directional until more sales close.`;
+    ? `${Z} closed ${z.sold} home sales ${WP} at a median ${d$(z.soldPpsf)} per square foot, with homes selling in a median ${num(z.soldDom)} days on market. Among communities with at least ${minW} sales, ${t.name} led on price at ${d$(t.soldPpsf)} per square foot, while ${l.name} came in at ${d$(l.soldPpsf)}. That gap is the first thing a seller should price against.`
+    : `${Z} closed ${z.sold} home sales ${WP} at a median ${d$(z.soldPpsf)} per square foot, with homes selling in a median ${num(z.soldDom)} days on market. Too few communities have ${minW} or more sales to rank them on price yet, so treat the ZIP figure as the anchor and each community figure as directional until more sales close.`;
   const p2 = `Supply tells the next chapter. ${Z} has ${z.active} active listings and ${z.pending} pending, ${ratioTxt}. ${b ? `${b.name} carries the busiest pipeline with ${b.pending} pending and ${b.active} active.` : ''} ${s && ranked ? `${s.name} is the outlier on time, with sold homes taking a median ${num(s.soldDom)} days against ${num(z.soldDom)} for the ZIP.` : ''}`.replace(/\s+/g, ' ').trim();
   const fastMkt = z.soldDom <= 10 && z.active && z.pending / z.active >= 0.6;
   const gap = t && l ? t.soldPpsf - l.soldPpsf : NaN;
   const p3 = (ranked && t !== l)
-    ? `For sellers, price to the neighborhood rather than the ZIP: ${t.name} and ${l.name} sit ${d$(gap)} per square foot apart, and buyers notice. ${fastMkt ? 'With pending demand this strong, a well prepared home can expect a short run.' : 'Overpricing will show up as extra days on market.'} For buyers, ${s && f && s !== f ? `${s.name} is where patience still earns room to negotiate, while ${f.name} rewards a clean offer ready on day one.` : 'the slower listings are where patience earns room to negotiate.'}`
+    ? `For sellers, price to the community rather than the ZIP: ${t.name} and ${l.name} sit ${d$(gap)} per square foot apart, and buyers notice. ${fastMkt ? 'With pending demand this strong, a well prepared home can expect a short run.' : 'Overpricing will show up as extra days on market.'} For buyers, ${s && f && s !== f ? `${s.name} is where patience still earns room to negotiate, while ${f.name} rewards a clean offer ready on day one.` : 'the slower listings are where patience earns room to negotiate.'}`
     : `For sellers, the ZIP median is a starting point, not a price. Lean on the closest sales on your own street and block. For buyers, homes that pass the median ${num(z.soldDom)} days on market are where patience can earn room to negotiate, so watch them closely.`;
   const red = (arr, key) => arr.filter((n) => !n.small && Number.isFinite(n[key])).sort((a, b) => b[key] - a[key])[0];
-  const fig1 = `Fig. 1: Median sold price per square foot by neighborhood, ${WPc}.${t && ranked ? ` ${t.name} highlighted. Gray bars have fewer than ${AR.minRank} sales and are not ranked.` : ''}`;
-  const fig2 = `Fig. 2: Median days on market for sold homes by neighborhood, ${WPc}.${s && ranked ? ` ${s.name} highlighted as slowest among ranked neighborhoods.` : ''}`;
-  const fig3 = `Fig. 3: Active, pending and sold homes by neighborhood. Sold counts ${WP}; active and pending are current.`;
+  const fig1 = `Fig. 1: Median sold price per square foot by community, ${WPc}.${t && ranked ? ` ${t.name} highlighted. Gray bars have fewer than ${AR.minRank} sales and are not ranked.` : ''}`;
+  const fig2 = `Fig. 2: Median days on market for sold homes by community, ${WPc}.${s && ranked ? ` ${s.name} highlighted as slowest among ranked communities.` : ''}`;
+  const fig3 = `Fig. 3: Active, pending and sold homes by community. Sold counts ${WP}; active and pending are current.`;
   const L = M.smallLot, lz = L && L.zip;
   const p4 = lz ? (lz.sold
-    ? `Small lot homes, on lots under ${AR.minLot.toLocaleString()} square feet, are counted on their own so they do not move the neighborhood medians. Of these, ${lz.sold} sold ${WP} at a median ${d$(lz.soldPpsf)} per square foot and ${d$(lz.medSold)}, against ${d$(z.soldPpsf)} and ${d$(z.medSold)} on standard lots. They took a median ${num(lz.soldDom)} days on market, with ${lz.active} active and ${lz.pending} pending now.${lz.sold < AR.minRank ? ` With only ${lz.sold} sales, read these figures as directional.` : ''}`
+    ? `Small lot homes, on lots under ${AR.minLot.toLocaleString()} square feet, are counted on their own so they do not move the community medians. Of these, ${lz.sold} sold ${WP} at a median ${d$(lz.soldPpsf)} per square foot and ${d$(lz.medSold)}, against ${d$(z.soldPpsf)} and ${d$(z.medSold)} on standard lots. They took a median ${num(lz.soldDom)} days on market, with ${lz.active} active and ${lz.pending} pending now.${lz.sold < AR.minRank ? ` With only ${lz.sold} sales, read these figures as directional.` : ''}`
     : `Small lot homes, on lots under ${AR.minLot.toLocaleString()} square feet, are counted on their own. None sold ${WP}; ${lz.active} are active and ${lz.pending} pending.`) : '';
   const fig4 = lz && lz.sold ? `Fig. 4: Small lot homes against homes on lots ${AR.minLot.toLocaleString()} sq ft and up, median price per square foot and median days on market, ${WPc}.` : '';
   return { headline, subhead, p1, p2, p3, p4, fig1, fig2, fig3, fig4, red, notes1: priceNotes(M), notes2: domNotes(M) };
@@ -1220,7 +1220,7 @@ function areaCopy(M) {
 
 function lotNote() { return AR.lotFilter && S.hasLot ? `, lots ${AR.minLot.toLocaleString()} sq ft and up` : ''; }
 function sourceLine(M) {
-  return `Source: ${AR.source}${S.isSample ? ' (fictional sample data)' : ''}. ${S.zip}${lotNote()}. Sold listings closed ${M.audit.from ? fmtDate(M.audit.from) : ''} to ${fmtDate(S.asOf)}; active and pending as of ${fmtDate(S.asOf)}. Medians shown. Only neighborhoods with ${AR.minRank} or more sales are ranked; smaller counts are shown but not ranked.${M.smallLot ? ` Homes on lots under ${AR.minLot.toLocaleString()} sq ft are reported as their own group; medians and averages are figured separately for each group.` : ''}${(() => { const t = typoSummary(S.zip); const d = dataSummary(S.zip), ch = d.all.filter((r) => { const c = S.fixes['c|' + fixKey(r)]; return c && c.action !== 'keep' && !(r.chk.kind === 'zip' && c.action === 'drop'); }).length; return (t.fixed || t.dropped ? ` Typo check: ${t.fixed} sale price${t.fixed === 1 ? '' : 's'} corrected and ${t.dropped} sale${t.dropped === 1 ? '' : 's'} left out.` : '') + (ch ? ` Data check: ${ch} listing${ch === 1 ? '' : 's'} corrected or left out (size, neighborhood or ZIP).` : ''); })()}`;
+  return `Source: ${AR.source}${S.isSample ? ' (fictional sample data)' : ''}. ${S.zip}${lotNote()}. Sold listings closed ${M.audit.from ? fmtDate(M.audit.from) : ''} to ${fmtDate(S.asOf)}; active and pending as of ${fmtDate(S.asOf)}. Medians shown. Only communities with ${AR.minRank} or more sales are ranked; smaller counts are shown but not ranked.${M.smallLot ? ` Homes on lots under ${AR.minLot.toLocaleString()} sq ft are reported as their own group; medians and averages are figured separately for each group.` : ''}${(() => { const t = typoSummary(S.zip); const d = dataSummary(S.zip), ch = d.all.filter((r) => { const c = S.fixes['c|' + fixKey(r)]; return c && c.action !== 'keep' && !(r.chk.kind === 'zip' && c.action === 'drop'); }).length; return (t.fixed || t.dropped ? ` Typo check: ${t.fixed} sale price${t.fixed === 1 ? '' : 's'} corrected and ${t.dropped} sale${t.dropped === 1 ? '' : 's'} left out.` : '') + (ch ? ` Data check: ${ch} listing${ch === 1 ? '' : 's'} corrected or left out (size, community or ZIP).` : ''); })()}`;
 }
 function nbLine(n) {
   const m = mark(n); return `${n.name}${m ? ' ' + m : ''}: ${n.sold} sold, ${n.active} active, ${n.pending} pending; ${Number.isFinite(n.soldPpsf) ? d$(n.soldPpsf) + ' per sq ft sold' : 'no sales'}${Number.isFinite(n.soldDom) ? ', ' + num(n.soldDom) + ' days on market' : ''}${n.sold && n.thin && n.name.indexOf(' total') < 0 ? ' (not ranked, under ' + AR.minRank + ' sales)' : ''}`;
@@ -1240,11 +1240,11 @@ function smallLotText(M, C) {
 }
 function articleText(M, C) {
   return [C.headline, C.subhead, `${AR.byline} | ${AR.city} | ${fmtDate(S.asOf)}`, C.p1, C.fig1, ...C.notes1, C.fig2, ...C.notes2, C.p2, C.fig3, C.p3,
-    'Neighborhood by neighborhood', ...M.nbs.map(nbLine), nbLine(M.zip), ...smallLotText(M, C), sourceLine(M)].join('\n\n');
+    'Community by community', ...M.nbs.map(nbLine), nbLine(M.zip), ...smallLotText(M, C), sourceLine(M)].join('\n\n');
 }
 
 // ---- charts (SVG, locked broadsheet palette) ----
-// row geometry: keeps labels from overlapping when a ZIP has many neighborhoods
+// row geometry: keeps labels from overlapping when a ZIP has many communities
 function rowGeom(n, avail, maxBh) {
   const pitch = Math.min(avail / Math.max(n, 1), maxBh + 12), gap = Math.min(12, pitch * 0.3);
   return { pitch, bh: Math.min(maxBh, pitch - gap), fs: Math.max(11, Math.min(22, pitch * 0.74)) };
@@ -1274,7 +1274,7 @@ function stacked(M, hOver = 0, wOver = 0) {
     const segs = cols.map(([k, c]) => { const w = (W - L - R) * n[k] / max; const s = `<rect x="${x}" y="${y}" width="${w}" height="${bh}" fill="${c}"/>` + (w > ifs * 1.6 && ifs >= 11 ? `<text x="${x + w / 2}" y="${y + bh / 2 + ifs * 0.36}" text-anchor="middle" font-size="${ifs.toFixed(1)}" font-weight="700" fill="#fff">${n[k]}</text>` : ''); x += w; return s; }).join('');
     return `<text x="${L - 16}" y="${y + bh / 2 + fs * 0.34}" text-anchor="end" font-size="${fs.toFixed(1)}" fill="${INK}">${esc(n.name)}</text>${segs}`;
   }).join('');
-  return svgWrap(W, H, `Active, pending and sold by neighborhood`, legend + bars);
+  return svgWrap(W, H, `Active, pending and sold by community`, legend + bars);
 }
 // Fig. 4: small lot vs standard lot, two side-by-side panels (median $/sq ft, median days on market)
 function smallLotChart(M) {
@@ -1312,7 +1312,7 @@ function coverSvg(M, C) {
   const hl = C.headline.split(': ');
   const big = hl.length > 1 ? hl[1] : hl[0];
   const fs = big.length > 46 ? 64 : big.length > 36 ? 76 : 88;
-  const stats = [[String(z.sold), 'Homes sold'], [d$(z.soldPpsf), 'Median sold $/sq ft'], [num(z.soldDom), 'Median days on market'], [t ? d$(t.soldPpsf) : 'n/a', t ? `${t.name} $/sq ft` : 'Top neighborhood']];
+  const stats = [[String(z.sold), 'Homes sold'], [d$(z.soldPpsf), 'Median sold $/sq ft'], [num(z.soldDom), 'Median days on market'], [t ? d$(t.soldPpsf) : 'n/a', t ? `${t.name} $/sq ft` : 'Top community']];
   const sx = (i) => 960 + (i - 1.5) * 380 - 100;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Georgia, 'Source Serif 4', serif">
   <rect width="${W}" height="${H}" fill="#fff"/>
@@ -1320,7 +1320,7 @@ function coverSvg(M, C) {
   <text x="200" y="135" font-size="26" fill="${INK}" letter-spacing="3">${esc(AR.issue.toUpperCase())}</text>
   <text x="960" y="135" text-anchor="middle" font-size="26" fill="${INK}" letter-spacing="3">${esc(AR.city.toUpperCase())}</text>
   <text x="1720" y="135" text-anchor="end" font-size="26" fill="${INK}" letter-spacing="3">${esc(fmtDate(S.asOf).toUpperCase())}</text>
-  <text x="960" y="250" text-anchor="middle" font-size="34" font-style="italic" fill="${RED}">${esc(S.zip)} Neighborhood Market Update</text>
+  <text x="960" y="250" text-anchor="middle" font-size="34" font-style="italic" fill="${RED}">${esc(S.zip)} Community Market Update</text>
   <text x="960" y="360" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${INK}" font-family="'Playfair Display', Georgia, serif">${esc(big)}</text>
   <text x="960" y="440" text-anchor="middle" font-size="32" fill="${MUTED}">${esc(C.subhead)}</text>
   <line x1="200" y1="500" x2="1720" y2="500" stroke="${RULE}" stroke-width="2"/>
@@ -1342,30 +1342,30 @@ function renderArea(rs) {
   const noDom = M.zip.recs.filter((r) => r.status === 'Sold' && !Number.isFinite(r.dom)).length;
   if (noDom) warns.push(`${noDom} sold rows have a blank days-on-market value and are left out of the DOM medians.`);
   if (!M.zip.pending) warns.push('Zero pending listings. Check the export includes pending statuses.');
-  if (!M.full.length) warns.push('No neighborhood has three or more sales. Copy will avoid ranking.');
+  if (!M.full.length) warns.push('No community has three or more sales. Copy will avoid ranking.');
   const cell = (n) => `<td>${esc(n.name)}${mark(n) && !n.thin ? ' ' + mark(n) : ''}${n.thin && n.name.indexOf(' total') < 0 ? ` <span class="tag conf-hold">${n.sold < 3 ? 'Small' : 'Thin'}</span>` : ''}</td><td>${n.active}</td><td>${n.pending}</td><td>${n.sold}</td><td>${d$(n.soldPpsf)}</td><td>${d$(n.actPpsf)}</td><td>${num(n.soldDom)}</td><td>${num(n.actDom)}</td>`;
   const paras = [['p1', C.p1], ['p2', C.p2], ['p3', C.p3]];
   const wc = paras.map(([k, p]) => { const n = words(p); return `<li class="${n >= 45 && n <= 65 ? 'ok' : 'warn'}"><span class="mk">${n >= 45 && n <= 65 ? 'OK' : 'Check'}</span>Paragraph ${k[1]}: ${n} words ${n >= 45 && n <= 65 ? '(in range)' : '(target 45 to 65)'}</li>`; }).join('');
   const dash = /[\u2014\u2013]| - /.test(C.p1 + C.p2 + C.p3);
   $('#panel-area').innerHTML = `
-    <p class="panel-note">One-ZIP neighborhood report in the ZIP Neighborhood Market Update format: table, three charts, a 1920×1080 cover and paste-ready LinkedIn article text. Every number comes from the table.</p>
+    <p class="panel-note">One-ZIP community report in the ZIP Community Market Update format: table, three charts, a 1920×1080 cover and paste-ready LinkedIn article text. Every number comes from the table.</p>
     ${S.hasLot && AR.lotFilter && S.all.some((r) => r.zip === S.zip && Number.isFinite(r.lot) && r.lot > 0 && r.lot < AR.minLot) ? `<div class="ar-filter"><label><input type="checkbox" id="ar-small" ${smallOn() ? 'checked' : ''} data-testid="checkbox-area-smalllot"/>Small lot homes <span class="muted">(lots under ${AR.minLot.toLocaleString()} sq ft, reported as their own group)</span></label></div>` : ''}
     <details class="ar-settings" ${S.arOpen ? 'open' : ''} data-testid="details-area-settings"><summary>Report settings</summary>
       <div class="ar-grid">
         <label class="ar-field"><span class="label">Sold window</span><select data-ar-n="window" data-testid="select-area-window">${[60, 90, 120].map((d) => `<option ${AR.window === d ? 'selected' : ''} value="${d}">Last ${d} days</option>`).join('')}</select></label>
-        <label class="ar-field"><span class="label">Rank neighborhoods with at least</span><select data-ar-n="minRank" data-testid="select-area-minrank">${[3, 5, 6, 8].map((d) => `<option ${AR.minRank === d ? 'selected' : ''} value="${d}">${d} sales</option>`).join('')}</select></label>
+        <label class="ar-field"><span class="label">Rank communities with at least</span><select data-ar-n="minRank" data-testid="select-area-minrank">${[3, 5, 6, 8].map((d) => `<option ${AR.minRank === d ? 'selected' : ''} value="${d}">${d} sales</option>`).join('')}</select></label>
         <label class="ar-field ar-check"><input type="checkbox" id="ar-lot" ${AR.lotFilter ? 'checked' : ''} ${S.hasLot ? '' : 'disabled'} data-testid="checkbox-area-lot"/><span>Lots ${AR.minLot.toLocaleString()} sq ft and up</span></label>
         ${f('city', 'Dateline city')}${f('issue', 'Issue number')}${f('byline', 'Byline')}${f('source', 'Source name')}
         ${f('name', 'Contact name')}${f('role', 'Role')}${f('firm', 'Firm')}${f('phone', 'Phone', 'optional')}${f('email', 'Email', 'optional')}${f('web', 'Website', 'optional')}${f('license', 'License line', 'optional')}
       </div></details>
     <div class="ar-audit" data-testid="text-area-audit"><span class="item">${a.kept} of ${a.rows} rows used</span>${a.belowLot ? `<span class="item muted">${a.belowLot} below lot minimum</span>` : ''}<span class="item muted">Sold ${a.from ? fmtDate(a.from) : 'n/a'} to ${fmtDate(S.asOf)}</span>${warns.map((w) => `<span class="item"><span class="pill warn">Check</span>${esc(w)}</span>`).join('')}</div>
-    <div class="table-wrap"><table class="data" data-testid="table-area"><thead><tr><th>Neighborhood</th><th>Active</th><th>Pending</th><th>Sold</th><th>Sold $/sq ft</th><th>Active list $/sq ft</th><th>Sold DOM</th><th>Active DOM</th></tr></thead>
+    <div class="table-wrap"><table class="data" data-testid="table-area"><thead><tr><th>Community</th><th>Active</th><th>Pending</th><th>Sold</th><th>Sold $/sq ft</th><th>Active list $/sq ft</th><th>Sold DOM</th><th>Active DOM</th></tr></thead>
       <tbody>${M.nbs.map((n) => `<tr>${cell(n)}</tr>`).join('')}</tbody><tfoot><tr>${cell(M.zip)}</tr></tfoot></table></div>
     ${M.smallLot ? `<div class="ar-small" data-testid="section-area-smalllot"><h3 class="h3">Small lot homes (lots under ${AR.minLot.toLocaleString()} sq ft)</h3>
       <p class="panel-note">Counted as their own group. Every median and average below is figured within its group, never across both.</p>
       <div class="table-wrap"><table class="data" data-testid="table-area-compare"><thead><tr><th></th><th>Lots ${AR.minLot.toLocaleString()}+ sq ft</th><th>Lots under ${AR.minLot.toLocaleString()} sq ft</th></tr></thead>
       <tbody>${compareRows(M).map(([k, a, b]) => `<tr><td>${esc(k)}</td><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</tbody></table></div>
-      <div class="table-wrap"><table class="data" data-testid="table-area-smalllot"><thead><tr><th>Neighborhood</th><th>Active</th><th>Pending</th><th>Sold</th><th>Sold $/sq ft</th><th>Active list $/sq ft</th><th>Sold DOM</th><th>Active DOM</th></tr></thead>
+      <div class="table-wrap"><table class="data" data-testid="table-area-smalllot"><thead><tr><th>Community</th><th>Active</th><th>Pending</th><th>Sold</th><th>Sold $/sq ft</th><th>Active list $/sq ft</th><th>Sold DOM</th><th>Active DOM</th></tr></thead>
       <tbody>${M.smallLot.nbs.map((n) => `<tr>${cell(n)}</tr>`).join('')}</tbody><tfoot><tr>${cell(M.smallLot.zip)}</tr></tfoot></table></div></div>` : ''}
     <div class="ar-charts">
       ${[['cover', 'Cover 1920×1080'], ['fig1', 'Fig. 1 Price per sq ft'], ['fig2', 'Fig. 2 Days on market'], ['fig3', 'Fig. 3 Pipeline'], ...(C.fig4 ? [['fig4', 'Fig. 4 Small lot vs standard lots']] : [])].map(([k, l]) => `<figure class="ar-fig" data-testid="figure-area-${k}"><div class="ar-svg" id="ar-${k}"></div><figcaption><span>${l}</span><button class="btn ghost" data-png="${k}" data-testid="button-png-${k}">Download PNG</button></figcaption></figure>`).join('')}
@@ -1394,14 +1394,14 @@ function renderArea(rs) {
   $('#ar-lot').onchange = (e) => set('lotFilter', e.target.checked);
   const sm = $('#ar-small');
   if (sm) sm.onchange = () => { S.smallOff = !sm.checked; if (S.typesPresent.includes('Small lot')) { if (sm.checked) S.types.add('Small lot'); else if (S.types.size > 1) S.types.delete('Small lot'); else { sm.checked = true; S.smallOff = false; return; } } render(); };
-  const stem = `${S.zip}-Neighborhood-Update-${isoDay(S.asOf)}`;
+  const stem = `${S.zip}-Community-Update-${isoDay(S.asOf)}`;
   const png = (k) => { const svg = $('#ar-' + k + ' svg').outerHTML; const big = k === 'cover'; svgToPng(svg, `${stem}-${big ? 'Cover' : k === 'fig1' ? 'Chart-1' : k === 'fig2' ? 'Chart-2' : k === 'fig3' ? 'Chart-3' : 'Chart-4'}.png`, big ? 1920 : 1200, big ? 1080 : 675); };
   $$('#panel-area [data-png]').forEach((b) => b.onclick = () => png(b.dataset.png));
   $('#ar-all').onclick = () => ['cover', 'fig1', 'fig2', 'fig3', ...(C.fig4 ? ['fig4'] : [])].forEach((k, i) => setTimeout(() => png(k), i * 400));
   const txt = articleText(M, C);
   $('#ar-copy').onclick = async () => { try { await navigator.clipboard.writeText(txt); toast('Article copied.'); } catch { toast('Copy blocked by the browser. Select the article text and copy it by hand.'); } };
   $('#ar-web').onclick = () => {
-    dl(new Blob([buildWebPage(M, C)], { type: 'text/html' }), `${S.zip}-Neighborhood-Market-Update-${isoDay(S.asOf)}.html`);
+    dl(new Blob([buildWebPage(M, C)], { type: 'text/html' }), `${S.zip}-Community-Market-Update-${isoDay(S.asOf)}.html`);
     toast(S.isSample ? 'Web page saved. It is marked as fictional sample data.' : 'Web page saved. Open it in a browser, or upload it to your website.');
   };
   $('#ar-print').onclick = () => { document.body.classList.remove('carousel-mode'); buildPrint(M, C); window.print(); };
@@ -1467,7 +1467,7 @@ function cPipeline(M) {
   return legend + bars + tLines(wrapT(`Sold counts ${spanPhrase(M)}; active and pending are current.`, 66), PADX, CH - 120, 34, `font-size="25" fill="${MUTED}"`);
 }
 function cTable(M) {
-  const cols = [['Neighborhood', 70, 'start'], ['Sold', 520, 'end'], ['$/sq ft', 680, 'end'], ['DOM', 785, 'end'], ['Active', 900, 'end'], ['Pend.', 1010, 'end']];
+  const cols = [['Community', 70, 'start'], ['Sold', 520, 'end'], ['$/sq ft', 680, 'end'], ['DOM', 785, 'end'], ['Active', 900, 'end'], ['Pend.', 1010, 'end']];
   const rowsA = [...M.nbs, M.zip], T = 330, rh = Math.min(62, (CH - 230 - T) / rowsA.length);
   const head = cols.map(([l, x, a]) => `<text x="${x}" y="${T - 20}" text-anchor="${a}" font-size="20" letter-spacing="1" font-weight="700" fill="${INK}" font-family="Inter, Arial, sans-serif">${l.toUpperCase()}</text>`).join('') + `<line x1="${PADX}" y1="${T - 6}" x2="${CW - PADX}" y2="${T - 6}" stroke="${INK}" stroke-width="2"/>`;
   const body = rowsA.map((n, i) => {
@@ -1487,7 +1487,7 @@ function cCompare(M) {
     return `<text x="${xs[0]}" y="${y}" font-size="30" fill="${INK}">${esc(k)}</text><text x="${xs[1]}" y="${y}" text-anchor="end" font-size="30" fill="${INK}">${esc(a)}</text><text x="${xs[2]}" y="${y}" text-anchor="end" font-size="30" font-weight="700" fill="${RED}">${esc(b)}</text>` +
       `<line x1="${PADX}" y1="${T + (i + 1) * rh + 4}" x2="${CW - PADX}" y2="${T + (i + 1) * rh + 4}" stroke="${RULE}" stroke-width="1"/>`; }).join('');
   const lz = M.smallLot.zip, nbs = M.smallLot.nbs.filter((n) => n.sold).map((n) => `${n.name} ${n.sold}`).join(', ');
-  const note = `Each column is its own group; nothing is averaged across both.${lz.sold ? ` Sold by neighborhood: ${nbs}.` : ''}${lz.sold && lz.sold < AR.minRank ? ` With ${lz.sold} sales, read as directional.` : ''}`;
+  const note = `Each column is its own group; nothing is averaged across both.${lz.sold ? ` Sold by community: ${nbs}.` : ''}${lz.sold && lz.sold < AR.minRank ? ` With ${lz.sold} sales, read as directional.` : ''}`;
   const nl = wrapT(note, 60);
   return head + body + tLines(nl, PADX, CH - 120 - (nl.length - 1) * 36, 36, `font-size="26" fill="${MUTED}"`);
 }
@@ -1497,10 +1497,10 @@ function carouselSlides(M, C) {
   const hl = wrapT(big, 18), stats = [[String(z.sold), 'Homes sold'], [d$(z.soldPpsf), 'Median $/sq ft'], [num(z.soldDom), 'Median days on market'], [String(z.active), 'Active listings']];
   // 1. cover: broadsheet front page
   const hy = 530, sy = hy + hl.length * 124 + 10, subL = wrapT(C.subhead, 46);
-  out.push(slideFrame(1, N, `<text x="${CW / 2}" y="190" text-anchor="middle" font-size="40" font-style="italic" fill="${RED}">${esc(S.zip)} Neighborhood Market Update</text>
+  out.push(slideFrame(1, N, `<text x="${CW / 2}" y="190" text-anchor="middle" font-size="40" font-style="italic" fill="${RED}">${esc(S.zip)} Community Market Update</text>
     <line x1="${PADX}" y1="230" x2="${CW - PADX}" y2="230" stroke="${INK}" stroke-width="1"/>
     <text x="${CW / 2}" y="330" text-anchor="middle" font-size="120" font-weight="700" fill="${INK}" font-family="'Playfair Display', Georgia, serif">${esc(S.zip)}</text>
-    <text x="${CW / 2}" y="390" text-anchor="middle" font-size="28" letter-spacing="6" fill="${MUTED}">NEIGHBORHOOD BY NEIGHBORHOOD</text>
+    <text x="${CW / 2}" y="390" text-anchor="middle" font-size="28" letter-spacing="6" fill="${MUTED}">COMMUNITY BY COMMUNITY</text>
     <line x1="${PADX}" y1="430" x2="${CW - PADX}" y2="430" stroke="${INK}" stroke-width="3"/><line x1="${PADX}" y1="438" x2="${CW - PADX}" y2="438" stroke="${INK}" stroke-width="1"/>
     ${tLines(hl, CW / 2, hy, 124, `text-anchor="middle" font-size="100" font-weight="700" fill="${INK}" font-family="'Playfair Display', Georgia, serif"`)}
     ${tLines(subL, CW / 2, sy + 30, 44, `text-anchor="middle" font-size="34" fill="${MUTED}"`)}
@@ -1514,7 +1514,7 @@ function carouselSlides(M, C) {
   out.push(slideFrame(3, N, slideHead('Price per square foot', `Median sold, ${spanPhrase(M).replace(/^in the /, '')}${t ? ` · ${t.name} highlighted` : ''}`) + cBars(M, 'soldPpsf', d$, M.top, C.notes1, true)));
   out.push(slideFrame(4, N, slideHead('Days on market', `Median for sold homes${M.slow ? ` · ${M.slow.name} slowest` : ''}`) + cBars(M, 'soldDom', (x) => num(x) + ' days', M.slow, C.notes2, false)));
   out.push(slideFrame(5, N, slideHead('The pipeline', `${z.active} active, ${z.pending} pending, ${z.sold} sold`) + cPipeline(M)));
-  out.push(slideFrame(6, N, slideHead('Neighborhood by neighborhood', `${S.zip}${lotNote()}`) + cTable(M)));
+  out.push(slideFrame(6, N, slideHead('Community by community', `${S.zip}${lotNote()}`) + cTable(M)));
   let sn = 7;
   if (M.smallLot) out.push(slideFrame(sn++, N, slideHead('Small lot homes', `Lots under ${AR.minLot.toLocaleString()} sq ft, counted on their own`) + cCompare(M)));
   const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
@@ -1525,7 +1525,7 @@ function carouselSlides(M, C) {
     (parts[1] ? `<text x="${PADX}" y="${410 + wrapT(parts[0], 40).length * 52 + 70}" font-size="26" letter-spacing="3" font-weight="700" fill="${RED}" font-family="Inter, Arial, sans-serif">BUYERS</text>` +
       tLines(wrapT(parts[1], 40), PADX, 410 + wrapT(parts[0], 40).length * 52 + 130, 52, `font-size="38" fill="${INK}"`) : '')));
   const contact = [AR.name, [AR.role, AR.firm].filter(Boolean).join(', '), AR.phone, AR.email, AR.web, AR.license].filter(Boolean);
-  out.push(slideFrame(sn++, N, `<text x="${PADX}" y="260" font-size="36" font-style="italic" fill="${RED}">${esc(S.zip)} Neighborhood Market Update</text>
+  out.push(slideFrame(sn++, N, `<text x="${PADX}" y="260" font-size="36" font-style="italic" fill="${RED}">${esc(S.zip)} Community Market Update</text>
     ${tLines(wrapT('Want this breakout for your street?', 22), PADX, 370, 96, `font-size="80" font-weight="700" fill="${INK}" font-family="'Playfair Display', Georgia, serif"`)}
     <text x="${PADX}" y="620" font-size="34" fill="${MUTED}">Message me for the full one-page report.</text>
     <line x1="${PADX}" y1="690" x2="${CW - PADX}" y2="690" stroke="${RULE}" stroke-width="2"/>
@@ -1535,7 +1535,7 @@ function carouselSlides(M, C) {
 }
 
 // print charts: drawn narrower than the screen versions so labels print at a readable size,
-// and taller when a ZIP has many neighborhoods so every row keeps its own line
+// and taller when a ZIP has many communities so every row keeps its own line
 function printCharts(M) {
   const n = M.nbs.length, many = n > 14, pitch = many ? 27 : 30;
   const hb = (top) => Math.round(top + 50 + Math.max(n, 6) * pitch);
@@ -1551,14 +1551,14 @@ function buildPrint(M, C) {
   const cell = (n) => `<td>${esc(n.name)}${mark(n)}</td><td>${n.active}</td><td>${n.pending}</td><td>${n.sold}</td><td>${d$(n.soldPpsf)}</td><td>${d$(n.actPpsf)}</td><td>${num(n.soldDom)}</td><td>${num(n.actDom)}</td>`;
   $('#print-sheet').innerHTML = `
     <div class="ps-strip"><span>${esc(AR.issue)}</span><span>${esc(AR.city)}</span><span>${esc(fmtDate(S.asOf))}</span></div>
-    <div class="ps-kicker">${esc(S.zip)} Neighborhood Market Update</div>
+    <div class="ps-kicker">${esc(S.zip)} Community Market Update</div>
     <h1 class="ps-hl">${esc(C.headline.split(': ').slice(1).join(': ') || C.headline)}</h1>
     <div class="ps-sub">${esc(C.subhead)}</div><div class="ps-by">${esc(AR.byline)}</div>
     <div class="ps-cols"><p class="${/^[A-Za-z]/.test(C.p1) ? 'ps-drop' : ''}">${esc(C.p1)}</p><p>${esc(C.p2)}</p><p>${esc(C.p3)}</p></div>
     ${(() => { const P = printCharts(M); return `<div class="ps-figs${P.many ? ' many' : ''}">${P.figs.map((sv) => `<div>${sv}</div>`).join('')}</div>
     <div class="${P.many ? 'ps-p2 many' : 'ps-p2'}">`; })()}
     ${[...new Set([...C.notes1, ...C.notes2])].length ? `<div class="ps-notes">${[...new Set([...C.notes1, ...C.notes2])].map((t) => `<div>${esc(t)}</div>`).join('')}</div>` : ''}
-    <table class="ps-table"><thead><tr><th>Neighborhood</th><th>Active</th><th>Pending</th><th>Sold</th><th>Sold $/SF</th><th>Active $/SF</th><th>Sold DOM</th><th>Active DOM</th></tr></thead><tbody>${M.nbs.map((n) => `<tr>${cell(n)}</tr>`).join('')}</tbody><tfoot><tr>${cell(M.zip)}</tr></tfoot></table>
+    <table class="ps-table"><thead><tr><th>Community</th><th>Active</th><th>Pending</th><th>Sold</th><th>Sold $/SF</th><th>Active $/SF</th><th>Sold DOM</th><th>Active DOM</th></tr></thead><tbody>${M.nbs.map((n) => `<tr>${cell(n)}</tr>`).join('')}</tbody><tfoot><tr>${cell(M.zip)}</tr></tfoot></table>
     ${M.smallLot ? `<div class="ps-small"><div class="ps-small-h">Small lot homes, lots under ${AR.minLot.toLocaleString()} sq ft, counted on their own</div><table class="ps-table ps-cmp"><thead><tr>${['', ...compareRows(M).map((r) => r[0].replace('Median ', 'Med. ').replace('Average ', 'Avg. ').replace('days on market', 'DOM').replace('home size', 'size'))].map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody><tr><td>Lots ${AR.minLot.toLocaleString()}+</td>${compareRows(M).map((r) => `<td>${esc(String(r[1]).replace(' sq ft', ''))}</td>`).join('')}</tr><tr><td>Under ${AR.minLot.toLocaleString()}</td>${compareRows(M).map((r) => `<td>${esc(String(r[2]).replace(' sq ft', ''))}</td>`).join('')}</tr></tbody></table></div>` : ''}
     <div class="ps-foot"><div class="ps-contact">${contact}</div><div class="ps-method">${esc(sourceLine(M))}</div></div></div>`;
 }
@@ -1579,14 +1579,14 @@ function buildWebPage(M, C) {
   const small = L ? `<h2>Small lot homes</h2><p>${esc(C.p4)}</p>${C.fig4 ? fig('fig4', C.fig4) : ''}
     <div class="tablewrap"><table><thead><tr><th></th><th>Lots ${AR.minLot.toLocaleString()}+ sq ft</th><th>Lots under ${AR.minLot.toLocaleString()} sq ft</th></tr></thead><tbody>${compareRows(M).map(([k, a, b]) => `<tr><td>${esc(k)}</td><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</tbody></table></div>
     <p class="note">Each group's medians and averages are figured separately; nothing is averaged across the two.</p>` : '';
-  const desc = `${C.subhead}. Price per square foot, days on market and listings, neighborhood by neighborhood.`;
+  const desc = `${C.subhead}. Price per square foot, days on market and listings, community by community.`;
   const by = [AR.role, AR.firm].filter(Boolean).join(', ');
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>${esc(Z)} Neighborhood Market Update, ${esc(S.asOf.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }))} | ${esc(AR.name)}</title>
+<title>${esc(Z)} Community Market Update, ${esc(S.asOf.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }))} | ${esc(AR.name)}</title>
 <meta name="description" content="${esc(desc)}" />
 <meta property="og:type" content="article" />
 <meta property="og:title" content="${esc(hl)}" />
@@ -1601,10 +1601,10 @@ ${WEB_CSS}
 </head>
 <body>
 <div class="wrap">
-  <div class="dateline"><span>Neighborhood Market Update</span><span>${esc(AR.city)}</span><span>${esc(date)}</span></div>
+  <div class="dateline"><span>Community Market Update</span><span>${esc(AR.city)}</span><span>${esc(date)}</span></div>
   ${S.isSample ? '<p class="sample">Fictional sample data. Not for publication.</p>' : ''}
   <header>
-    <p class="kicker">${esc(Z)} Neighborhood Market Update</p>
+    <p class="kicker">${esc(Z)} Community Market Update</p>
     <h1>${esc(hl)}</h1>
     <p class="dek">${esc(C.subhead)}</p>
     ${AR.byline ? `<p class="byline">${esc(AR.byline)}${by && AR.byline === 'By ' + AR.name ? ', ' + esc(by) : ''}</p>` : ''}
@@ -1623,9 +1623,9 @@ ${WEB_CSS}
     ${fig('fig3', C.fig3)}
     <h2>What it means for you</h2>
     <p>${esc(C.p3)}</p>
-    <h2>Neighborhood by neighborhood</h2>
+    <h2>Community by community</h2>
     <div class="tablewrap"><table>
-      <thead><tr><th>Neighborhood</th><th>Sold</th><th>Active</th><th>Pending</th><th>$/sq ft</th><th>Days on market</th></tr></thead>
+      <thead><tr><th>Community</th><th>Sold</th><th>Active</th><th>Pending</th><th>$/sq ft</th><th>Days on market</th></tr></thead>
       <tbody>${M.nbs.map((n) => row(n, n.thin ? 'dim' : '')).join('')}${row(M.zip, 'total')}</tbody>
     </table></div>
     ${notes.length ? `<p class="note">Medians shown. ${notes.map(esc).join(' ')}</p>` : '<p class="note">Medians shown.</p>'}
@@ -1635,7 +1635,7 @@ ${WEB_CSS}
       ${by ? `<div>${esc(by)}</div>` : ''}
       ${reach ? `<div class="reach">${reach}</div>` : ''}
       ${AR.license ? `<p class="note" style="margin-top:6px">${esc(AR.license)}</p>` : ''}
-      <p class="note" style="margin-top:8px">Want to know what these numbers mean for your home or your search? Reach out and I will walk you through your neighborhood.</p>
+      <p class="note" style="margin-top:8px">Want to know what these numbers mean for your home or your search? Reach out and I will walk you through your community.</p>
     </div>
   </article>
   <footer>${esc(sourceLine(M))} Information deemed reliable but not guaranteed.</footer>
@@ -1745,7 +1745,7 @@ function openEv(id) {
   const x = S.ev[id]; if (!x) return;
   $('#ev-label').textContent = x.label; $('#ev-value').textContent = x.value; $('#ev-calc').textContent = x.calc + (x.recs.length ? ` Showing ${x.recs.length} rows.` : '');
   const recs = x.recs.slice().sort((a, b) => ((b.sd || b.ld) - (a.sd || a.ld)));
-  $('#ev-rows').innerHTML = recs.length ? `<thead><tr><th>Address</th><th>Listing #</th><th>Neighborhood</th><th>Type</th><th>Status</th><th>List</th><th>Original</th><th>Sold</th><th>$/sq ft</th><th>DOM</th><th>Date</th></tr></thead><tbody>` + recs.map((r) => `<tr><td>${esc(r.addr)}</td><td>${esc(r.mls)}</td><td>${esc(r.nb)}</td><td>${esc(r.type)}</td><td>${esc(r.rawStatus)}</td><td>${money0(r.list)}</td><td>${money0(r.orig)}</td><td>${money0(r.sold)}</td><td>${Number.isFinite(r.ppsf) ? '$' + Math.round(r.ppsf) : ''}</td><td>${num(r.dom)}</td><td>${shortDate(r.sd || r.pd || r.ld)}</td></tr>`).join('') + '</tbody>' : '<tbody><tr><td>Aggregate count. No row list for this figure.</td></tr></tbody>';
+  $('#ev-rows').innerHTML = recs.length ? `<thead><tr><th>Address</th><th>Listing #</th><th>Community</th><th>Type</th><th>Status</th><th>List</th><th>Original</th><th>Sold</th><th>$/sq ft</th><th>DOM</th><th>Date</th></tr></thead><tbody>` + recs.map((r) => `<tr><td>${esc(r.addr)}</td><td>${esc(r.mls)}</td><td>${esc(r.nb)}</td><td>${esc(r.type)}</td><td>${esc(r.rawStatus)}</td><td>${money0(r.list)}</td><td>${money0(r.orig)}</td><td>${money0(r.sold)}</td><td>${Number.isFinite(r.ppsf) ? '$' + Math.round(r.ppsf) : ''}</td><td>${num(r.dom)}</td><td>${shortDate(r.sd || r.pd || r.ld)}</td></tr>`).join('') + '</tbody>' : '<tbody><tr><td>Aggregate count. No row list for this figure.</td></tr></tbody>';
   $('#ev-dialog').showModal();
 }
 $('#ev-close').onclick = () => $('#ev-dialog').close();

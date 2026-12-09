@@ -15,9 +15,9 @@ Signal board, What changed, Price bands, Area report, Queue
 - A Small lot homes paragraph with two graph placeholders when that filter is on
 
 ## Area report outputs
-- Neighborhood table and three charts (price per sq ft, days on market, pipeline)
+- Community table and three charts (price per sq ft, days on market, pipeline)
 - Anomaly marks: `*` fewer than 6 sales, `**` home size moves the median 3% or more, `***` highest $/sq ft is 3x the lowest or more
-- Small lot homes (lots under 3,000 sq ft) reported as their own group: side-by-side table of medians and averages, neighborhood table, article section, broadsheet row and carousel slide. Nothing is averaged across the two groups.
+- Small lot homes (lots under 3,000 sq ft) reported as their own group: side-by-side table of medians and averages, community table, article section, broadsheet row and carousel slide. Nothing is averaged across the two groups.
 - LinkedIn article text, one-page broadsheet PDF, cover and chart PNGs
 - LinkedIn carousel: 8 slides (9 with the small lot slide) at 1080x1350 (Print carousel PDF with margins set to None, or Download slides as PNG)
 
@@ -51,7 +51,7 @@ The studio no longer ships with a built-in byline. When someone loads their own 
 
 ## Download web page
 
-The Area report's Download web page button saves one self-contained HTML file in the style of the client report page: dateline, headline, key figures, article text, inline charts, neighborhood table, small lot section, the user's contact block and the source line. Charts are embedded as SVG, so the file has no image dependencies; only the web fonts load from Google Fonts, with Georgia as the fallback. Upload it to any website or GitHub Pages, or open it straight from the computer. Like every report export, it waits for the user's details first.
+The Area report's Download web page button saves one self-contained HTML file in the style of the client report page: dateline, headline, key figures, article text, inline charts, community table, small lot section, the user's contact block and the source line. Charts are embedded as SVG, so the file has no image dependencies; only the web fonts load from Google Fonts, with Georgia as the fallback. Upload it to any website or GitHub Pages, or open it straight from the computer. Like every report export, it waits for the user's details first.
 
 ## Product page
 

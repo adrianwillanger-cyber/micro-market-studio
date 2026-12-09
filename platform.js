@@ -19,17 +19,17 @@
   var LENS = {
     seller: {
       q: 'Is now the right time, and what is my home worth in this pocket?',
-      out: 'A seller lens post or broadsheet story, a neighborhood report with price per square foot by pocket, and a price band read for their range.',
+      out: 'A seller lens post or broadsheet story, a community report with price per square foot by pocket, and a price band read for their range.',
       kpis: [['Median $/sq ft', 1], ['Sold to list', 1], ['Median days on market', 1], ['Months of supply', 0], ['Price cuts by band', 0], ['New listings', 0]]
     },
     buyer: {
       q: 'Where do I have room to negotiate, and how fast do I need to move?',
-      out: 'A buyer lens post, the price band view around their budget, and the neighborhoods where homes are sitting longer than the ZIP.',
+      out: 'A buyer lens post, the price band view around their budget, and the communities where homes are sitting longer than the ZIP.',
       kpis: [['Median days on market', 1], ['Price cuts by band', 1], ['Months of supply', 1], ['Share sold over asking', 0], ['New listings', 0], ['Year over year', 0]]
     },
     investor: {
       q: 'Which pockets are moving on price per square foot, and where is supply building?',
-      out: 'An analyst voice draft, neighborhood price per square foot change, absorption and the 12 month trend beside the national 30 year rate.',
+      out: 'An analyst voice draft, community price per square foot change, absorption and the 12 month trend beside the national 30 year rate.',
       kpis: [['$/sq ft change, 60 days', 1], ['Pending per active', 1], ['Year over year', 1], ['New listings', 0], ['Months of supply', 0], ['Median sold price', 0]]
     },
     broker: {
@@ -115,10 +115,10 @@
 
   // ---------- studio tab showcase ----------
   var CAPS = {
-    'what-changed': ['The last 30 days against the 30 before, neighborhood by neighborhood, so you can see where the ZIP average is hiding a split.', 'What changed tab: neighborhood table comparing the last 30 days to the prior 30.', 1089],
+    'what-changed': ['The last 30 days against the 30 before, community by community, so you can see where the ZIP average is hiding a split.', 'What changed tab: community table comparing the last 30 days to the prior 30.', 1089],
     'price-bands': ['Enter a budget and see the band within 10% of it: 90 day sales, active supply and months of supply, read as tight, balanced or loose.', 'Price bands tab: sales, supply and months of supply for the band around a budget.', 984],
     'trends': ['Year over year closed sales, 12 against 12 or 3 against 3, beside the national 30 year rate. A 730 day export unlocks the full comparison.', 'Trends tab: homes sold per month with the 30 year mortgage rate line.', 1101],
-    'area-report': ['The whole ZIP as a neighborhood table, with small lot homes reported as their own group and footnote marks on thin samples.', 'Area report tab: neighborhood table with active, pending, sold, price per square foot and days on market.', 1036]
+    'area-report': ['The whole ZIP as a community table, with small lot homes reported as their own group and footnote marks on thin samples.', 'Area report tab: community table with active, pending, sold, price per square foot and days on market.', 1036]
   };
   var tsBtns = document.querySelectorAll('.ts-tabs [role=tab]');
   var tsImg = document.getElementById('ts-img'), tsCap = document.getElementById('ts-cap');
