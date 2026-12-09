@@ -128,7 +128,7 @@ function ingest(text, name, isSample) {
     const sq = toNum(get(r, 'sq'));
     const rec = {
       i, mls: get(r, 'mls') || 'Row ' + (i + 2), addr: get(r, 'addr') || ['stnum', 'stdir', 'stname', 'stsuf', 'stpost'].map((k) => String(get(r, k) || '').trim()).filter(Boolean).join(' ') + (String(get(r, 'unit') || '').trim() ? ' #' + String(get(r, 'unit')).trim() : '') || '(no address)', status, rawStatus: get(r, 'status'),
-      zip: String(get(r, 'zip') || '').trim().slice(0, 5) || 'n/a', nb: (() => { const c = String(get(r, 'community') || '').replace(/[<>&"'`]/g, '').trim(), city = String(get(r, 'city') || '').trim(); return !c || (city && c.toLowerCase() === city.toLowerCase()) ? 'Unassigned' : c; })(),
+      zip: String(get(r, 'zip') || '').trim().slice(0, 5) || 'n/a', nb: (() => { const c = String(get(r, 'community') || '').replace(/[<>&"'`]/g, '').trim(); return c || 'Unassigned'; })(),
       type: normType(get(r, 'type'), get(r, 'style')), style: String(get(r, 'style') || '').trim(), list: toNum(get(r, 'list')), orig: toNum(get(r, 'orig')), sold: toNum(get(r, 'sold')),
       ld: toDate(get(r, 'ld')), pd: toDate(get(r, 'pd')), sd: toDate(get(r, 'sd')), dom: toNum(get(r, 'dom')), sq,
       lot: toNum(get(r, 'lot')), bd: toNum(get(r, 'bd')), ba: toNum(get(r, 'ba')), yb: toNum(get(r, 'yb'))
@@ -229,7 +229,7 @@ function flagData(recs) {
     r.chk = null;
     if (stray.has(r.zip0) && recs.length > 20) r.chk = { kind: 'zip', why: r.zip0 === 'n/a' ? 'No ZIP code on this listing.' : `ZIP ${r.zip0} is only on ${recs.filter((x) => x.zip0 === r.zip0).length} row${recs.filter((x) => x.zip0 === r.zip0).length === 1 ? '' : 's'} in this file. Set aside unless you include it.` };
     else if (!(r.sq0 > 0)) r.chk = { kind: 'nosize', why: 'No square footage, so it is left out of price per square foot.' };
-    else if (r.nb0 === 'Unassigned') r.chk = { kind: 'nonb', why: 'No community listed (blank or just the city name). Counted in ZIP totals but not in any community.' };
+    else if (r.nb0 === 'Unassigned') r.chk = { kind: 'nonb', why: 'No community listed (the Community column is blank). Counted in ZIP totals but not in any community.' };
     else { const hz = homeZips(r.nb0); if (hz && !hz.includes(r.zip0)) r.chk = { kind: 'nbzip', why: `${r.nb0} is usually in ${hz.join(' or ')}, not ${r.zip0}. Check the community or the ZIP.` }; }
   });
 }
