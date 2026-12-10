@@ -64,3 +64,7 @@ NWMLS Rule 188(b) (Rules and Regulations, rev. Nov 25, 2026) requires every adve
 **Information and statistics derived from Northwest Multiple Listing Service.**
 
 The studio adds it, in bold, to every export built from a loaded export: LinkedIn, Facebook and X drafts, the broadsheet story and story PDF, the voiceover script (as on-screen text), the Area report article, the broadsheet, the web page, the cover, every chart PNG and the last carousel slide. The published 98125 report page, its PDF, chart images and share image carry it too. It is left off the fictional sample data, which does not come from NWMLS. Plain-text copies (Copy text, .txt, Copy article) keep the line on its own, but social platforms strip bold, so keep it on its own line when you paste.
+
+## Suggested communities
+
+When a row's Community cell is blank, the Review dialog suggests one: the community most of the nearest listings (by house number, up to five) on the same street, in the same ZIP and the same export, carry. Each suggestion is labeled Strong (3 or more agree, 75% or more of the nearest, closest match within about 15 blocks), Likely (a majority, closest within about 30 blocks) or Weak. Nothing changes until you click Use suggestion (or Use all Strong and Likely suggestions) and then Save choices. Accepted choices are saved in the session file and reapplied to the same listing next time.

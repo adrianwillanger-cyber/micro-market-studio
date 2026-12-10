@@ -135,6 +135,8 @@ function ingest(text, name, isSample) {
     };
     if (!Number.isFinite(rec.orig)) rec.orig = rec.list;
     rec.sold0 = rec.sold; rec.sq0 = rec.sq; rec.nb0 = rec.nb; rec.zip0 = rec.zip;
+    { const parts = ['stdir', 'stname', 'stsuf', 'stpost'].map((k) => String(get(r, k) || '').trim()).filter(Boolean);
+      const sa = streetOf(parts.length ? String(get(r, 'stnum') || '') + ' ' + parts.join(' ') : rec.addr); rec.street = sa.street; rec.hnum = sa.hnum; }
     rec.ppsf = rec.status === 'Sold' && sq > 0 ? rec.sold / sq : NaN;
     rec.ratio = rec.status === 'Sold' && rec.list > 0 ? rec.sold / rec.list : NaN;
     rec.cut = rec.orig > rec.list * 1.001;
@@ -223,6 +225,36 @@ function strayZips(recs) {
   const c = {}; recs.forEach((r) => { c[r.zip0] = (c[r.zip0] || 0) + 1; });
   return new Set(Object.keys(c).filter((z) => z === 'n/a' || c[z] / recs.length < 0.05));
 }
+// ---------- suggested community for rows with a blank Community cell ----------
+// Looks at other listings in the same export, same ZIP and same street, and takes the community most of the
+// nearest ones (by house number) carry. Only a suggestion: nothing changes until the user accepts it and saves.
+const ST_WORDS = { STREET: 'ST', AVENUE: 'AVE', AV: 'AVE', PLACE: 'PL', ROAD: 'RD', DRIVE: 'DR', COURT: 'CT', LANE: 'LN', BOULEVARD: 'BLVD', TERRACE: 'TER', PARKWAY: 'PKWY', CIRCLE: 'CIR', NORTHEAST: 'NE', NORTHWEST: 'NW', SOUTHEAST: 'SE', SOUTHWEST: 'SW', NORTH: 'N', SOUTH: 'S', EAST: 'E', WEST: 'W' };
+function streetOf(addr) {
+  const a = String(addr || '').toUpperCase().replace(/#.*$/, '').replace(/\b(UNIT|APT|STE)\b.*$/, '').replace(/\./g, '').replace(/,/g, ' ').replace(/\s+/g, ' ').trim();
+  const m = a.match(/^(\d+)[A-Z]?(?:-\S+)?\s+(.*)$/);
+  const st = (m ? m[2] : a).split(' ').map((w) => ST_WORDS[w] || w).join(' ').trim();
+  return { street: st, hnum: m ? Number(m[1]) : NaN };
+}
+function suggestNb(r) {
+  if (!r.street) return null;
+  const near = S.all.filter((x) => x !== r && x.zip0 === r.zip0 && x.nb0 !== 'Unassigned' && x.street === r.street)
+    .map((x) => ({ nb: x.nb0, d: Number.isFinite(x.hnum) && Number.isFinite(r.hnum) ? Math.abs(x.hnum - r.hnum) : 1e9 }))
+    .sort((a, b) => a.d - b.d).slice(0, 5);
+  if (!near.length) return null;
+  const tally = {}; near.forEach((x) => { tally[x.nb] = (tally[x.nb] || 0) + 1; });
+  const [name, n] = Object.entries(tally).sort((a, b) => b[1] - a[1] || near.findIndex((x) => x.nb === a[0]) - near.findIndex((x) => x.nb === b[0]))[0];
+  const span = Math.min(...near.filter((x) => x.nb === name).map((x) => x.d));
+  // Strong: 3+ agree, 75%+ of the nearest, and the closest match is within ~15 blocks (1,500 house numbers).
+  // Likely: a majority, closest match within ~30 blocks. Anything farther drops a level.
+  const sp = span < 1e9 ? span : null, wide = sp === null ? 2 : sp > 3000 ? 2 : sp > 1500 ? 1 : 0;
+  const base = n >= 3 && n / near.length >= 0.75 ? 0 : n >= 2 && n / near.length > 0.5 ? 1 : 2;
+  return { name, n, of: near.length, street: r.street, span: sp, strength: ['Strong', 'Likely', 'Weak'][Math.min(2, base + wide)] };
+}
+function suggestText(sg) {
+  const st = sg.street.toLowerCase().replace(/\b(ne|nw|se|sw|n|s|e|w)\b/g, (x) => x.toUpperCase()).replace(/\b([a-z])/g, (x) => x.toUpperCase()).replace(/\b(\d+)(St|Nd|Rd|Th)\b/g, (x, d, s) => d + s.toLowerCase());
+  return `${sg.n} of the ${sg.of === 1 ? 'only listing' : sg.of + ' nearest listings'} on ${st} in this export ${sg.of === 1 ? 'is' : 'are'} ${sg.name}${sg.span !== null ? `; the closest is ${sg.span === 0 ? 'at the same house number' : sg.span.toLocaleString('en-US') + ' house numbers away'}` : ''}.`;
+}
+
 function flagData(recs) {
   const stray = strayZips(recs);
   recs.forEach((r) => {
@@ -237,7 +269,7 @@ const CHK_LABEL = { zip: 'Listings from other ZIPs', nosize: 'No square footage'
 const CHK_NOTE = {
   zip: 'These rows are set aside by default. Include one in this ZIP if its ZIP code is a typo.',
   nosize: 'Kept in counts and prices, left out of price per square foot. Enter the size if you have it.',
-  nonb: 'Kept in ZIP totals. Assign a community to include it in the community breakout.',
+  nonb: 'Kept in ZIP totals. Assign a community to include it in the community breakout. Where other listings on the same street have a community, a suggestion is shown; nothing changes until you accept it and save.',
   nbzip: 'Kept as is unless you change it. The MLS community name and the ZIP disagree, which usually means one of them is off.'
 };
 function dataSummary(zip) {
@@ -267,6 +299,9 @@ function openFixes() {
     + dataSections();
   $$('#fix-body tr[data-key] select.fix-act').forEach((sel) => sel.onchange = () => { const i = sel.parentElement.querySelector('.fix-val'); i.hidden = sel.value !== 'fix'; if (!i.hidden) i.focus(); });
   $$('#fix-body tr[data-ckey] select.chk-act').forEach((sel) => sel.onchange = () => { const i = sel.parentElement.querySelector('.chk-val'); if (i) { i.hidden = !['size', 'nb', 'move'].includes(sel.value); if (!i.hidden) i.focus(); } });
+  const useSugg = (b) => { const tr = b.closest('tr'), act = tr.querySelector('select.chk-act'), val = tr.querySelector('.chk-val'); act.value = 'nb'; val.hidden = false; val.value = b.dataset.v; tr.classList.add('sugg-used'); b.textContent = 'Suggestion applied'; };
+  $$('#fix-body .use-sugg').forEach((b) => b.onclick = () => useSugg(b));
+  if ($('#use-all-sugg')) $('#use-all-sugg').onclick = () => { let n = 0; $$('#fix-body .use-sugg').forEach((b) => { if (!b.closest('.sugg').querySelector('.sugg-tag.weak')) { useSugg(b); n++; } }); toast(`${n} suggestion${n === 1 ? '' : 's'} filled in. Check them, then Save choices.`); };
   if (!t.price.length && !t.size.length && !dataSummary(S.zip).all.length) $('#fix-body').innerHTML = '<p>No typos or data problems found in this ZIP.</p>';
   $('#fix-err').textContent = '';
   d.showModal();
@@ -307,11 +342,11 @@ function dataSections() {
     if (kind === 'zip') { opts = opt('drop', 'Set aside') + opt('move', 'Include in ' + S.zip); }
     else if (kind === 'nosize') { opts = opt('keep', 'Keep') + opt('size', 'Enter size') + opt('drop', 'Leave out'); input = `<input class="chk-val" inputmode="numeric" placeholder="Square feet" value="${f.action === 'size' ? f.value : ''}" ${act === 'size' ? '' : 'hidden'} data-testid="input-chk-${esc(r.mls)}"/>`; }
     else { opts = opt('keep', kind === 'nonb' ? 'Keep unassigned' : 'Keep') + opt('nb', 'Assign community') + opt('drop', 'Leave out'); input = `<select class="chk-val" ${act === 'nb' ? '' : 'hidden'} data-testid="input-chk-${esc(r.mls)}"><option value="">Choose…</option>${nbs.filter((n) => n !== r.nb0).map((n) => `<option ${f.value === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`; }
-    return `<tr data-ckey="${esc(k)}"><td>${r.i + 2}</td><td>${esc(r.addr)}<div class="muted">${esc(r.nb0 === 'Unassigned' ? 'No community' : r.nb0)} · ${esc(r.zip0)} · #${esc(r.mls)}</div></td><td>${esc(r.status)}</td><td>${price(r)}</td><td class="fix-why">${esc(r.chk.why)}</td>
+    return `<tr data-ckey="${esc(k)}"><td>${r.i + 2}</td><td>${esc(r.addr)}<div class="muted">${esc(r.nb0 === 'Unassigned' ? 'No community' : r.nb0)} · ${esc(r.zip0)} · #${esc(r.mls)}</div></td><td>${esc(r.status)}</td><td>${price(r)}</td><td class="fix-why">${esc(r.chk.why)}${(() => { if (kind !== 'nonb') return ''; const sg = suggestNb(r); if (!sg) return '<div class="sugg none">No suggestion: no other listing on this street has a community.</div>'; return `<div class="sugg"><span class="sugg-tag ${sg.strength.toLowerCase()}">${sg.strength}</span> Suggested: <b>${esc(sg.name)}</b>. ${esc(suggestText(sg))} <button type="button" class="btn ghost small use-sugg" data-v="${esc(sg.name)}" data-testid="button-sugg-${esc(r.mls)}">Use suggestion</button></div>`; })()}</td>
       <td><select class="chk-act" data-testid="select-chk-${esc(r.mls)}">${opts}</select>${input}</td></tr>`;
   };
   const tbl = (rs) => `<div class="table-wrap"><table class="data fix-table"><thead><tr><th>Row</th><th>Address</th><th>Status</th><th>Price</th><th>Why flagged</th><th>Action</th></tr></thead><tbody>${rs.map(row).join('')}</tbody></table></div>`;
-  return ['zip', 'nbzip', 'nonb', 'nosize'].filter((k) => d.by[k]).map((k) => `<h3 class="fix-h">${CHK_LABEL[k]} (${d.by[k].length})</h3><p class="muted">${CHK_NOTE[k]}</p>${tbl(d.by[k])}`).join('');
+  return ['zip', 'nbzip', 'nonb', 'nosize'].filter((k) => d.by[k]).map((k) => `<h3 class="fix-h">${CHK_LABEL[k]} (${d.by[k].length})</h3><p class="muted">${CHK_NOTE[k]}</p>${k === 'nonb' && d.by[k].some((r) => suggestNb(r)) ? '<p><button type="button" class="btn ghost small" id="use-all-sugg" data-testid="button-use-all-sugg">Use all Strong and Likely suggestions</button> <span class="muted">Fills the choices below for you to check. Weak ones are left for you.</span></p>' : ''}${tbl(d.by[k])}`).join('');
 }
 
 function showError(msg) {

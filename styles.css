@@ -411,3 +411,13 @@ dialog::backdrop { background: rgba(22, 22, 22, .45); }
 /* NWMLS Rule 188(b) attribution: bold, never muted */
 .credit-line { margin-top: 10px; }
 .nwmls-credit { font-weight: 700; color: inherit; }
+
+/* suggested community in the Review dialog */
+.fix-table .sugg { margin-top: 6px; color: var(--ink, #1a1815); }
+.fix-table .sugg.none { color: var(--muted); font-style: italic; }
+.fix-table .sugg .btn.small { display: inline-block; margin-top: 4px; padding: 2px 8px; font-size: 0.85em; }
+.sugg-tag { display: inline-block; font-size: 0.75em; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 1px 6px; border-radius: 3px; margin-right: 4px; }
+.sugg-tag.strong { background: #e5f4e4; color: #1f5a1d; }
+.sugg-tag.likely { background: #f9eeda; color: #7a4e07; }
+.sugg-tag.weak { background: #fbebeb; color: #8b1e1e; }
+.fix-table tr.sugg-used { background: #f7f9f2; }
