@@ -55,7 +55,7 @@ The Area report's Download web page button saves one self-contained HTML file in
 
 ## Product page
 
-`platform.html` is the Micro Market Studio landing page: how the studio turns one ZIP of MLS data into sourced value reports, the KPIs it tracks for each stakeholder, the human review steps, and the beta call for five brokers. Live at https://micromarketstudio.com/platform.html
+`platform.html` is the Micro Market Studio landing page: how the studio turns one ZIP of MLS data into sourced value reports, the KPIs it tracks for each stakeholder, the human review steps, and a note that the outside-broker beta is paused while data licensing is confirmed (NWMLS Rule 189). Live at https://micromarketstudio.com/platform.html
 
 ## NWMLS attribution (Rule 188(b))
 
@@ -63,4 +63,4 @@ NWMLS Rule 188(b) (Rules and Regulations, rev. Nov 25, 2026) requires every adve
 
 **Information and statistics derived from Northwest Multiple Listing Service.**
 
-The studio adds it, in bold, to every export built from a loaded export: LinkedIn, Facebook and X drafts, the broadsheet story and story PDF, the voiceover script (as on-screen text), the Area report article, the broadsheet, the web page, the cover, every chart PNG and the last carousel slide. It is left off the fictional sample data, which does not come from NWMLS. Plain-text copies (Copy text, .txt, Copy article) keep the line on its own, but social platforms strip bold, so keep it on its own line when you paste.
+The studio adds it, in bold, to every export built from a loaded export: LinkedIn, Facebook and X drafts, the broadsheet story and story PDF, the voiceover script (as on-screen text), the Area report article, the broadsheet, the web page, the cover, every chart PNG and the last carousel slide. The published 98125 report page, its PDF, chart images and share image carry it too. It is left off the fictional sample data, which does not come from NWMLS. Plain-text copies (Copy text, .txt, Copy article) keep the line on its own, but social platforms strip bold, so keep it on its own line when you paste.
