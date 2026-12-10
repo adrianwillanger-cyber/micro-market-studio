@@ -959,14 +959,14 @@ function buildDraft() {
   const P = (x) => `<p>${x}</p>`;
   const F = S.format;
   if (F === 'linkedin') {
-    return { html: [P(`<strong>${esc(hookFor(sigs))}</strong>`), P('What the numbers show:'), ...data.map((d) => P('\u2022 ' + d)), P(`<strong>My read.</strong> ${reads.join(' ')} ${gapNote}`), P(`<strong>What I would do.</strong> ${strat.join(' ')}`), cb ? P(cb) : '', P(`<span class="muted">${esc(meth)}</span>`), P(esc(tags))].join('') };
+    return { html: [P(`<strong>${esc(hookFor(sigs))}</strong>`), P('What the numbers show:'), ...data.map((d) => P('\u2022 ' + d)), P(`<strong>My read.</strong> ${reads.join(' ')} ${gapNote}`), P(`<strong>What I would do.</strong> ${strat.join(' ')}`), cb ? P(cb) : '', (credit() ? `<p class="credit-line">${creditHTML()}</p>` : '') + P(`<span class="muted">${esc(meth)}</span>`), P(esc(tags))].join('') };
   }
   if (F === 'facebook') {
     const ask = { seller: 'Curious what this means for your home? Send me a message and I will run the numbers for your street.', buyer: 'Shopping in the area? Message me and I will send you the homes that fit.', investor: 'Want the full spreadsheet? Message me.' }[L];
-    return { html: [P(`<strong>${esc(sigs[0].headline)}.</strong>`), P(data[0]), data[1] ? P(data[1]) : '', P(`${reads[0]} ${gapNote}`), P(strat[0]), P(ask), P(`<span class="muted">${esc(meth)}</span>`), P(esc(['#' + S.zip, HASH[L]].join(' ')))].join('') };
+    return { html: [P(`<strong>${esc(sigs[0].headline)}.</strong>`), P(data[0]), data[1] ? P(data[1]) : '', P(`${reads[0]} ${gapNote}`), P(strat[0]), P(ask), (credit() ? `<p class="credit-line">${creditHTML()}</p>` : '') + P(`<span class="muted">${esc(meth)}</span>`), P(esc(['#' + S.zip, HASH[L]].join(' ')))].join('') };
   }
   if (F === 'x') {
-    const posts = [hookFor(sigs), ...data, reads.join(' ') + (gapNote ? ' ' + gapNote : ''), strat.join(' '), cb, meth + ' ' + ['#' + S.zip, HASH[L]].join(' ')].filter(Boolean);
+    const posts = [hookFor(sigs), ...data, reads.join(' ') + (gapNote ? ' ' + gapNote : ''), strat.join(' '), cb, (credit() ? `<strong>${esc(credit())}</strong> ` : '') + meth + ' ' + ['#' + S.zip, HASH[L]].join(' ')].filter(Boolean);
     const n = posts.length;
     return { html: posts.map((p, i) => { const txt = `${i + 1}/${n} ` + stripHTML(p); const len = txt.length; return `<div class="post"><p>${i + 1}/${n} ${p}</p><span class="cc ${len > 280 ? 'over' : ''}">${len}/280</span></div>`; }).join(''), posts };
   }
@@ -976,13 +976,13 @@ function buildDraft() {
     const graphs = data.flatMap((d, i) => [P(d), G(i + 1, graphFor(sigs[i]), sigs[i].chart ? miniChart(sigs[i].chart) : '')]);
     const sm = smallLotGraphs();
     const smHtml = sm.length ? [`<p class="sub">Small lot homes</p>`, P(esc(sm[0])), ...sm.slice(1).map((g, i) => G(sigs.length + i + 1, g.t, g.svg))] : [];
-    return { html: [`<p class="kicker">${esc(kicker)}</p>`, `<p class="hl">${esc(sigs[0].headline)}</p>`, P(`<em>${esc({ seller: 'What sellers need to know before listing this winter.', buyer: 'Where buyers have room to move right now.', investor: 'Where the numbers point for investors.' }[L])}</em>`), ...graphs, P(reads.join(' ') + ' ' + gapNote), P(strat.join(' ')), ...smHtml, cb ? P(cb) : '', P(`<span class="muted">${esc(meth)}</span>`)].join('') };
+    return { html: [`<p class="kicker">${esc(kicker)}</p>`, `<p class="hl">${esc(sigs[0].headline)}</p>`, P(`<em>${esc({ seller: 'What sellers need to know before listing this winter.', buyer: 'Where buyers have room to move right now.', investor: 'Where the numbers point for investors.' }[L])}</em>`), ...graphs, P(reads.join(' ') + ' ' + gapNote), P(strat.join(' ')), ...smHtml, cb ? P(cb) : '', (credit() ? `<p class="credit-line">${creditHTML()}</p>` : '') + P(`<span class="muted">${esc(meth)}</span>`)].join('') };
   }
   // voiceover
   const body = [hookFor(sigs), ...data, reads.join(' '), strat.join(' '), cb, 'That is the read for ' + S.zip + ' this week. I will see you next Monday.'].filter(Boolean);
   const words = stripHTML(body.join(' ')).split(/\s+/).length; let t = 0;
   const cues = body.map((b) => { const w = stripHTML(b).split(/\s+/).length; const cue = `[${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}]`; t += w / 2.5; return `<p><span class="cue">${cue}</span> ${b}</p>`; });
-  return { html: `<p class="kicker">Draft for your approval. Not for narration yet.</p>` + cues.join('') + (gapNote ? P(gapNote) : '') + `<p class="muted">${words} words, about ${Math.round(words / 2.5)} seconds at 150 words per minute.</p>` };
+  return { html: `<p class="kicker">Draft for your approval. Not for narration yet.</p>` + cues.join('') + (gapNote ? P(gapNote) : '') + (credit() ? `<p class="credit-line">On-screen text for the finished video: ${creditHTML()}</p>` : '') + `<p class="muted">${words} words, about ${Math.round(words / 2.5)} seconds at 150 words per minute.</p>` };
 }
 // graph placeholder text for the broadsheet story: names the chart that belongs with each signal
 function graphFor(s) {
@@ -1103,6 +1103,11 @@ const AR = Object.assign({
   source: 'NWMLS via Realty Toolkit'
 });
 const arSave = () => {};
+// NWMLS Rule 188(b): statistics a member compiles or modifies from NWMLS data must carry this statement,
+// clearly and distinctly, in large and/or bold type, on all advertising and informational sheets.
+const NWMLS_CREDIT = 'Information and statistics derived from Northwest Multiple Listing Service.';
+const credit = () => (S.isSample ? '' : NWMLS_CREDIT);
+const creditHTML = () => (credit() ? `<strong class="nwmls-credit">${esc(credit())}</strong>` : '');
 const INK = '#1A1815', MUTED = '#4A4842', RED = '#8B1E1E', RULE = '#CFCBC2';
 const words = (t) => t.trim().split(/\s+/).filter(Boolean).length;
 const d$ = (x) => Number.isFinite(x) ? '$' + Math.round(x).toLocaleString('en-US') : 'n/a';
@@ -1240,7 +1245,7 @@ function smallLotText(M, C) {
 }
 function articleText(M, C) {
   return [C.headline, C.subhead, `${AR.byline} | ${AR.city} | ${fmtDate(S.asOf)}`, C.p1, C.fig1, ...C.notes1, C.fig2, ...C.notes2, C.p2, C.fig3, C.p3,
-    'Community by community', ...M.nbs.map(nbLine), nbLine(M.zip), ...smallLotText(M, C), sourceLine(M)].join('\n\n');
+    'Community by community', ...M.nbs.map(nbLine), nbLine(M.zip), ...smallLotText(M, C), ...(credit() ? [credit()] : []), sourceLine(M)].join('\n\n');
 }
 
 // ---- charts (SVG, locked broadsheet palette) ----
@@ -1299,7 +1304,7 @@ function svgWrap(W, H, title, body) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Georgia, 'Source Serif 4', serif" role="img" aria-label="${esc(title)}">
     <rect width="${W}" height="${H}" fill="#fff"/><text x="40" y="62" font-size="38" font-weight="700" fill="${INK}" font-family="'Playfair Display', Georgia, serif">${esc(title)}</text>
     <line x1="40" y1="80" x2="${W - 40}" y2="80" stroke="${INK}" stroke-width="2"/>${body}
-    <text x="${W - 40}" y="${H - 14}" text-anchor="end" font-size="16" fill="${MUTED}">${esc(S.zip)} · ${esc(AR.source)}${S.isSample ? ' · fictional sample' : ''}</text></svg>`;
+    <text x="${W - 40}" y="${H - 14}" text-anchor="end" font-size="17" font-weight="700" fill="${INK}">${esc(S.zip)} · ${S.isSample ? 'Fictional sample data' : esc(credit())}</text></svg>`;
 }
 function svgToPng(svg, name, W, H) {
   const img = new Image();
@@ -1327,7 +1332,7 @@ function coverSvg(M, C) {
   ${stats.map(([v, l], i) => `<text x="${sx(i) + 100}" y="660" text-anchor="middle" font-size="96" font-weight="700" fill="${i === 3 ? RED : INK}" font-family="'Playfair Display', Georgia, serif">${esc(v)}</text><text x="${sx(i) + 100}" y="720" text-anchor="middle" font-size="26" fill="${MUTED}">${esc(l)}</text>`).join('')}
   <line x1="200" y1="790" x2="1720" y2="790" stroke="${RULE}" stroke-width="2"/>
   <text x="960" y="850" text-anchor="middle" font-size="26" fill="${MUTED}">ZIP ${esc(S.zip)}${esc(lotNote())} · ${esc(spanPhrase(M).replace(/^in the l/, 'L').replace(/^since/, 'Since'))}${S.isSample ? ' · Fictional sample data' : ''}</text>
-  <text x="960" y="910" text-anchor="middle" font-size="30" font-style="italic" fill="${INK}">${esc(AR.byline)}</text></svg>`;
+  <text x="960" y="910" text-anchor="middle" font-size="30" font-style="italic" fill="${INK}">${esc(AR.byline)}</text>${credit() ? `<text x="960" y="1010" text-anchor="middle" font-size="28" font-weight="700" fill="${INK}">${esc(credit())}</text>` : ''}</svg>`;
 }
 
 function renderArea(rs) {
@@ -1530,6 +1535,7 @@ function carouselSlides(M, C) {
     <text x="${PADX}" y="620" font-size="34" fill="${MUTED}">Message me for the full one-page report.</text>
     <line x1="${PADX}" y1="690" x2="${CW - PADX}" y2="690" stroke="${RULE}" stroke-width="2"/>
     ${tLines(contact, PADX, 780, 52, `font-size="38" fill="${INK}"`)}
+    ${credit() ? `<text x="${PADX}" y="${CH - 170 - (wrapT(sourceLine(M), 70).length - 1) * 30}" font-size="26" font-weight="700" fill="${INK}">${esc(credit())}</text>` : ''}
     ${tLines(wrapT(sourceLine(M), 70), PADX, CH - 120 - (wrapT(sourceLine(M), 70).length - 1) * 30, 30, `font-size="22" fill="${MUTED}"`)}`));
   return out;
 }
@@ -1560,11 +1566,11 @@ function buildPrint(M, C) {
     ${[...new Set([...C.notes1, ...C.notes2])].length ? `<div class="ps-notes">${[...new Set([...C.notes1, ...C.notes2])].map((t) => `<div>${esc(t)}</div>`).join('')}</div>` : ''}
     <table class="ps-table"><thead><tr><th>Community</th><th>Active</th><th>Pending</th><th>Sold</th><th>Sold $/SF</th><th>Active $/SF</th><th>Sold DOM</th><th>Active DOM</th></tr></thead><tbody>${M.nbs.map((n) => `<tr>${cell(n)}</tr>`).join('')}</tbody><tfoot><tr>${cell(M.zip)}</tr></tfoot></table>
     ${M.smallLot ? `<div class="ps-small"><div class="ps-small-h">Small lot homes, lots under ${AR.minLot.toLocaleString()} sq ft, counted on their own</div><table class="ps-table ps-cmp"><thead><tr>${['', ...compareRows(M).map((r) => r[0].replace('Median ', 'Med. ').replace('Average ', 'Avg. ').replace('days on market', 'DOM').replace('home size', 'size'))].map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody><tr><td>Lots ${AR.minLot.toLocaleString()}+</td>${compareRows(M).map((r) => `<td>${esc(String(r[1]).replace(' sq ft', ''))}</td>`).join('')}</tr><tr><td>Under ${AR.minLot.toLocaleString()}</td>${compareRows(M).map((r) => `<td>${esc(String(r[2]).replace(' sq ft', ''))}</td>`).join('')}</tr></tbody></table></div>` : ''}
-    <div class="ps-foot"><div class="ps-contact">${contact}</div><div class="ps-method">${esc(sourceLine(M))}</div></div></div>`;
+    <div class="ps-foot"><div class="ps-contact">${contact}</div><div class="ps-method">${creditHTML() ? `<div class="ps-credit">${creditHTML()}</div>` : ''}${esc(sourceLine(M))}</div></div></div>`;
 }
 
 // ---------- standalone web page (one self-contained HTML file, charts inline) ----------
-const WEB_CSS = ":root { --ink:#161512; --muted:#55524b; --rule:#cfcabf; --paper:#fbfaf7; --red:#8b1e1e; --wash:#f2efe8; }\n* { box-sizing:border-box; }\nhtml { -webkit-text-size-adjust:100%; }\nbody { margin:0; font-variant-numeric:lining-nums; background:var(--paper); color:var(--ink); font:400 18px/1.6 \"Source Serif 4\", Georgia, serif; }\n.wrap { max-width:860px; margin:0 auto; padding:0 24px; }\na { color:var(--ink); text-underline-offset:3px; }\n.dateline { display:flex; justify-content:space-between; gap:12px; padding:28px 0 10px; border-bottom:3px double var(--ink); font-size:13px; letter-spacing:.14em; text-transform:uppercase; }\n.kicker { margin:36px 0 8px; text-align:center; color:var(--red); font-style:italic; font-size:20px; }\nh1 { margin:0 auto; max-width:760px; text-align:center; font:700 clamp(34px,6vw,58px)/1.08 \"Playfair Display\", Georgia, serif; letter-spacing:-.01em; text-wrap:balance; }\n.dek { margin:16px auto 0; max-width:640px; text-align:center; color:var(--muted); font-size:19px; text-wrap:balance; }\n.byline { margin:14px 0 0; text-align:center; font-style:italic; }\n.figs { display:grid; grid-template-columns:repeat(4,1fr); margin:34px 0 8px; border-top:1px solid var(--rule); border-bottom:1px solid var(--rule); }\n.fig { padding:22px 10px; text-align:center; }\n.fig + .fig { border-left:1px solid var(--rule); }\n.fig b { display:block; font:700 clamp(30px,4.6vw,44px)/1.1 \"Playfair Display\", Georgia, serif; font-variant-numeric:lining-nums tabular-nums; }\n.fig span { display:block; margin-top:6px; color:var(--muted); font-size:15px; line-height:1.3; }\n.fig.red b { color:var(--red); }\narticle p { margin:0 0 1.05em; }\n.lead::first-letter { float:left; font:700 64px/0.85 \"Playfair Display\", Georgia, serif; padding:6px 10px 0 0; }\nh2 { margin:44px 0 12px; padding-top:12px; border-top:2px solid var(--ink); font:700 26px/1.2 \"Playfair Display\", Georgia, serif; }\nfigure { margin:28px 0; }\nfigure img, figure svg { display:block; width:100%; height:auto; border:1px solid var(--rule); background:#fff; }\nfigcaption { margin-top:8px; color:var(--muted); font-size:15px; line-height:1.45; }\n.tablewrap { overflow-x:auto; margin:12px 0 8px; -webkit-overflow-scrolling:touch; }\ntable { width:100%; border-collapse:collapse; font-size:16px; font-variant-numeric:lining-nums tabular-nums; }\nth, td { padding:8px 10px; border-bottom:1px solid var(--rule); text-align:right; white-space:nowrap; }\nth:first-child, td:first-child { text-align:left; }\nthead th { border-bottom:2px solid var(--ink); font-weight:600; font-size:13px; letter-spacing:.06em; text-transform:uppercase; }\ntr.dim td { color:var(--muted); }\ntr.total td { border-top:2px solid var(--ink); border-bottom:none; font-weight:700; }\n.note { color:var(--muted); font-size:15px; line-height:1.45; }\n.split { display:grid; grid-template-columns:1fr 1fr; gap:28px; margin-top:8px; }\n.split h3 { margin:0 0 6px; font:700 19px/1.3 \"Source Serif 4\", Georgia, serif; text-transform:uppercase; letter-spacing:.08em; font-size:14px; }\n.box { margin:44px 0 0; padding:26px 28px; border:2px solid var(--ink); background:#fff; display:flex; gap:24px; align-items:center; justify-content:space-between; flex-wrap:wrap; }\n.box h2 { margin:0 0 6px; padding:0; border:0; font-size:24px; }\n.box p { margin:0; }\n.btn { display:inline-block; padding:12px 18px; background:var(--ink); color:#fff; text-decoration:none; font-weight:600; font-size:16px; }\n.btn:hover, .btn:focus-visible { background:var(--red); }\n.contact { margin:26px 0 0; padding:22px 0 0; border-top:1px solid var(--rule); }\n.contact .name { font:700 22px/1.2 \"Playfair Display\", Georgia, serif; }\n.reach { display:flex; flex-wrap:wrap; gap:6px 28px; margin-top:10px; font-weight:600; }\n.reach a { text-decoration:underline; text-decoration-color:var(--red); }\n.reach a:hover, .reach a:focus-visible { color:var(--red); }\nfooter .studio-link { margin:12px 0 0; font-size:13px; }\nfooter .studio-link a { color:var(--muted); }\nfooter { margin:44px 0 0; padding:18px 0 40px; border-top:3px double var(--ink); color:var(--muted); font-size:14px; line-height:1.5; }\n@media (max-width:640px) {\n  body { font-size:17px; }\n  .wrap { padding:0 18px; }\n  .dateline span:first-child { display:none; }\n  .figs { grid-template-columns:1fr 1fr; }\n  .fig:nth-child(3) { border-left:none; }\n  .fig:nth-child(n+3) { border-top:1px solid var(--rule); }\n  .split { grid-template-columns:1fr; gap:16px; }\n  th, td { padding:7px 8px; font-size:15px; }\n  .box { padding:20px; }\n}\n.sample { margin:18px 0 0; padding:10px 14px; border:2px solid var(--red); color:var(--red); font-weight:600; text-align:center; }\n@media print { .box { display:none; } body { background:#fff; } }";
+const WEB_CSS = ":root { --ink:#161512; --muted:#55524b; --rule:#cfcabf; --paper:#fbfaf7; --red:#8b1e1e; --wash:#f2efe8; }\n* { box-sizing:border-box; }\nhtml { -webkit-text-size-adjust:100%; }\nbody { margin:0; font-variant-numeric:lining-nums; background:var(--paper); color:var(--ink); font:400 18px/1.6 \"Source Serif 4\", Georgia, serif; }\n.wrap { max-width:860px; margin:0 auto; padding:0 24px; }\na { color:var(--ink); text-underline-offset:3px; }\n.dateline { display:flex; justify-content:space-between; gap:12px; padding:28px 0 10px; border-bottom:3px double var(--ink); font-size:13px; letter-spacing:.14em; text-transform:uppercase; }\n.kicker { margin:36px 0 8px; text-align:center; color:var(--red); font-style:italic; font-size:20px; }\nh1 { margin:0 auto; max-width:760px; text-align:center; font:700 clamp(34px,6vw,58px)/1.08 \"Playfair Display\", Georgia, serif; letter-spacing:-.01em; text-wrap:balance; }\n.dek { margin:16px auto 0; max-width:640px; text-align:center; color:var(--muted); font-size:19px; text-wrap:balance; }\n.byline { margin:14px 0 0; text-align:center; font-style:italic; }\n.figs { display:grid; grid-template-columns:repeat(4,1fr); margin:34px 0 8px; border-top:1px solid var(--rule); border-bottom:1px solid var(--rule); }\n.fig { padding:22px 10px; text-align:center; }\n.fig + .fig { border-left:1px solid var(--rule); }\n.fig b { display:block; font:700 clamp(30px,4.6vw,44px)/1.1 \"Playfair Display\", Georgia, serif; font-variant-numeric:lining-nums tabular-nums; }\n.fig span { display:block; margin-top:6px; color:var(--muted); font-size:15px; line-height:1.3; }\n.fig.red b { color:var(--red); }\narticle p { margin:0 0 1.05em; }\n.lead::first-letter { float:left; font:700 64px/0.85 \"Playfair Display\", Georgia, serif; padding:6px 10px 0 0; }\nh2 { margin:44px 0 12px; padding-top:12px; border-top:2px solid var(--ink); font:700 26px/1.2 \"Playfair Display\", Georgia, serif; }\nfigure { margin:28px 0; }\nfigure img, figure svg { display:block; width:100%; height:auto; border:1px solid var(--rule); background:#fff; }\nfigcaption { margin-top:8px; color:var(--muted); font-size:15px; line-height:1.45; }\n.tablewrap { overflow-x:auto; margin:12px 0 8px; -webkit-overflow-scrolling:touch; }\ntable { width:100%; border-collapse:collapse; font-size:16px; font-variant-numeric:lining-nums tabular-nums; }\nth, td { padding:8px 10px; border-bottom:1px solid var(--rule); text-align:right; white-space:nowrap; }\nth:first-child, td:first-child { text-align:left; }\nthead th { border-bottom:2px solid var(--ink); font-weight:600; font-size:13px; letter-spacing:.06em; text-transform:uppercase; }\ntr.dim td { color:var(--muted); }\ntr.total td { border-top:2px solid var(--ink); border-bottom:none; font-weight:700; }\n.note { color:var(--muted); font-size:15px; line-height:1.45; }\n.split { display:grid; grid-template-columns:1fr 1fr; gap:28px; margin-top:8px; }\n.split h3 { margin:0 0 6px; font:700 19px/1.3 \"Source Serif 4\", Georgia, serif; text-transform:uppercase; letter-spacing:.08em; font-size:14px; }\n.box { margin:44px 0 0; padding:26px 28px; border:2px solid var(--ink); background:#fff; display:flex; gap:24px; align-items:center; justify-content:space-between; flex-wrap:wrap; }\n.box h2 { margin:0 0 6px; padding:0; border:0; font-size:24px; }\n.box p { margin:0; }\n.btn { display:inline-block; padding:12px 18px; background:var(--ink); color:#fff; text-decoration:none; font-weight:600; font-size:16px; }\n.btn:hover, .btn:focus-visible { background:var(--red); }\n.contact { margin:26px 0 0; padding:22px 0 0; border-top:1px solid var(--rule); }\n.contact .name { font:700 22px/1.2 \"Playfair Display\", Georgia, serif; }\n.reach { display:flex; flex-wrap:wrap; gap:6px 28px; margin-top:10px; font-weight:600; }\n.reach a { text-decoration:underline; text-decoration-color:var(--red); }\n.reach a:hover, .reach a:focus-visible { color:var(--red); }\nfooter .studio-link { margin:12px 0 0; font-size:13px; }\nfooter .studio-link a { color:var(--muted); }\nfooter { margin:44px 0 0; padding:18px 0 40px; border-top:3px double var(--ink); color:var(--muted); font-size:14px; line-height:1.5; }\nfooter .credit { color:var(--ink); font-size:17px; margin:0 0 8px; }\n@media (max-width:640px) {\n  body { font-size:17px; }\n  .wrap { padding:0 18px; }\n  .dateline span:first-child { display:none; }\n  .figs { grid-template-columns:1fr 1fr; }\n  .fig:nth-child(3) { border-left:none; }\n  .fig:nth-child(n+3) { border-top:1px solid var(--rule); }\n  .split { grid-template-columns:1fr; gap:16px; }\n  th, td { padding:7px 8px; font-size:15px; }\n  .box { padding:20px; }\n}\n.sample { margin:18px 0 0; padding:10px 14px; border:2px solid var(--red); color:var(--red); font-weight:600; text-align:center; }\n@media print { .box { display:none; } body { background:#fff; } }";
 function buildWebPage(M, C) {
   const z = M.zip, Z = S.zip, WP = spanPhrase(M), date = fmtDate(S.asOf);
   const hl = C.headline.split(': ').slice(1).join(': ') || C.headline;
@@ -1638,7 +1644,7 @@ ${WEB_CSS}
       <p class="note" style="margin-top:8px">Want to know what these numbers mean for your home or your search? Reach out and I will walk you through your community.</p>
     </div>
   </article>
-  <footer>${esc(sourceLine(M))} Information deemed reliable but not guaranteed.</footer>
+  <footer>${credit() ? `<p class="credit"><strong>${esc(credit())}</strong></p>` : ''}${esc(sourceLine(M))} Information deemed reliable but not guaranteed.</footer>
 </div>
 </body>
 </html>
@@ -1654,6 +1660,7 @@ function buildStoryPrint() {
   const hl = take('.hl'); take('.kicker');
   const dek = el.firstElementChild && el.firstElementChild.querySelector('em') ? el.firstElementChild : null; if (dek) dek.remove();
   const meth = $$('p', el).filter((p) => p.querySelector('.muted')).pop(); if (meth) meth.remove();
+  $$('.credit-line', el).forEach((x) => x.remove());
   const first = el.querySelector(':scope > p'); if (first && /^[A-Za-z]/.test(first.textContent.trim())) first.classList.add('ps-drop');
   const contact = [AR.name, [AR.role, AR.firm].filter(Boolean).join(', '), AR.phone, AR.email, AR.web, AR.license].filter(Boolean).map(esc).join('<br/>');
   $('#print-sheet').innerHTML = `
@@ -1662,7 +1669,7 @@ function buildStoryPrint() {
     <h1 class="ps-hl">${hl ? esc(hl.textContent) : ''}</h1>
     <div class="ps-sub">${dek ? esc(dek.textContent) : ''}</div><div class="ps-by">${esc(AR.byline)}</div>
     <div class="ps-story">${el.innerHTML}</div>
-    <div class="ps-foot"><div class="ps-contact">${contact}</div><div class="ps-method">${meth ? esc(meth.textContent) : ''}</div></div>`;
+    <div class="ps-foot"><div class="ps-contact">${contact}</div><div class="ps-method">${creditHTML() ? `<div class="ps-credit">${creditHTML()}</div>` : ''}${meth ? esc(meth.textContent) : ''}</div></div>`;
 }
 $('#print-story').onclick = () => { document.body.classList.remove('carousel-mode'); buildStoryPrint(); window.print(); };
 
